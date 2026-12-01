@@ -1,8 +1,9 @@
-// Runtime secrets injected via `wrangler secret put` or local `.dev.vars`.
-// Bindings and plain vars come from `worker-configuration.d.ts` (`wrangler types`).
-interface RuntimeSecrets {
+// Runtime secrets and Dashboard-managed vars (preserved via `keep_vars: true`).
+// Bindings and static vars come from `worker-configuration.d.ts` (`wrangler types`).
+interface RuntimeConfig {
   AGENT_TOKEN?: string;
   ADMIN_TOKEN?: string;
+  DEMO_FALLBACK?: string;
 }
 
-export type WorkerEnv = Env & RuntimeSecrets;
+export type WorkerEnv = Env & RuntimeConfig;

@@ -1,9 +1,10 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "landing-monitor",
+  "name": "landing",
   "main": "./src/worker/index.ts",
   "compatibility_date": "2026-11-30",
   "compatibility_flags": ["nodejs_compat"],
+  "keep_vars": true,
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
@@ -32,10 +33,10 @@
     "crons": ["*/5 * * * *"]
   },
   "vars": {
-    "APP_NAME": "Landing",
-    "DEMO_FALLBACK": "true"
+    "APP_NAME": "Landing"
   }
-  // Configure secrets in Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets:
-  //   AGENT_TOKEN  (required for Rust landing-agent push authentication)
-  //   ADMIN_TOKEN  (optional, protects Web UI admin mutations & service management)
+  // Configure variables & secrets in Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets:
+  //   AGENT_TOKEN   (Secret, required for Rust landing-agent push authentication)
+  //   ADMIN_TOKEN   (Secret, protects Web UI admin mutations & service management)
+  //   DEMO_FALLBACK (Optional plain var: "false" disables demo fallback data)
 }

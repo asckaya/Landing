@@ -68,7 +68,7 @@ Landing/
 
 1. 打开 **Cloudflare Dashboard → Compute (Workers) → Workers & Pages → Create → Import a repository**，选择本仓库。
 2. 在 **Build configuration** 中填写：
-   - **Project / Worker name**：`landing-monitor`（与 `apps/web/wrangler.jsonc` 中的 `name` 一致）
+   - **Project / Worker name**：`landing`（与 `apps/web/wrangler.jsonc` 中的 `name` 一致）
    - **Root directory**：保持默认 `/`（自动识别根目录 `bun.lock` 并使用 Bun 安装依赖）
    - **Build command**：`bun run cf:build`
    - **Deploy command**：`bun run cf:deploy`

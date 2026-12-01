@@ -68,7 +68,7 @@ Connect this repository directly in the Cloudflare Dashboard for automatic deplo
 
 1. Open **Cloudflare Dashboard → Compute (Workers) → Workers & Pages → Create → Import a repository** and select this repo.
 2. Set **Build configuration**:
-   - **Worker name**: `landing-monitor` (matches `apps/web/wrangler.jsonc`)
+   - **Worker name**: `landing` (matches `apps/web/wrangler.jsonc`)
    - **Root directory**: `/` (auto-detects root `bun.lock` and installs with Bun)
    - **Build command**: `bun run cf:build`
    - **Deploy command**: `bun run cf:deploy`
