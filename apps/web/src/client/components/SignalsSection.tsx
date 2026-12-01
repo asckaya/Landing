@@ -13,6 +13,13 @@ interface SignalsSectionProps {
   onOpenTarget: (type: "vps" | "web", id: string) => void;
 }
 
+function formatLocalSignalTime(ts: number, fallback: string): string {
+  if (!Number.isFinite(ts) || ts <= 0) return fallback;
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 export function SignalsSection({
   signals,
   expanded,
@@ -94,7 +101,7 @@ export function SignalsSection({
             >
               <div className="flex items-center justify-between gap-2 sm:contents">
                 <div className="font-mono-num text-[11.5px] text-[var(--ink-muted)]">
-                  {item.time}
+                  {formatLocalSignalTime(item.ts, item.time)}
                 </div>
                 <div className="hidden justify-center sm:flex">
                   <span

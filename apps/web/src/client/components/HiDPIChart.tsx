@@ -92,10 +92,10 @@ export function HiDPIChart({
     const colorA = getVar(colorAVar);
     const colorB = getVar(colorBVar);
 
-    const padL = showAxes ? 36 : dualScale ? 32 : 12;
-    const padR = showAxes ? 14 : dualScale ? 44 : 12;
+    const padL = showAxes ? 36 : dualScale ? 38 : 12;
+    const padR = showAxes ? 14 : dualScale ? 52 : 12;
     const padT = 14;
-    const padB = showAxes ? 22 : 12;
+    const padB = showAxes ? 22 : 14;
     const usableW = Math.max(10, w - padL - padR);
     const usableH = Math.max(10, h - padT - padB);
 
@@ -132,9 +132,9 @@ export function HiDPIChart({
         const valB = Math.round(maxB * (1 - ratio));
         ctx.textAlign = "right";
         ctx.fillStyle = inkMuted;
-        ctx.fillText(`${valA}${unitA}`, padL - 5, y);
+        ctx.fillText(`${valA}${unitA}`, padL - 9, y);
         ctx.textAlign = "left";
-        ctx.fillText(`${valB}${unitB}`, w - padR + 6, y);
+        ctx.fillText(`${valB}${unitB}`, w - padR + 10, y);
       }
     }
     ctx.restore();
@@ -256,8 +256,8 @@ export function HiDPIChart({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const padL = showAxes ? 36 : dualScale ? 32 : 12;
-    const padR = showAxes ? 14 : dualScale ? 44 : 12;
+    const padL = showAxes ? 36 : dualScale ? 38 : 12;
+    const padR = showAxes ? 14 : dualScale ? 52 : 12;
     const ratio = Math.max(
       0,
       Math.min(1, (clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR)),

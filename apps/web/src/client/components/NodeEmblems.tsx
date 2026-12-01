@@ -1,5 +1,4 @@
-import { Globe, Lock, Radio, Server } from "lucide-react";
-import { useState } from "react";
+import { Globe, Radio, Server, Webhook } from "lucide-react";
 import { cn } from "../utils/cn";
 
 type CountryCode =
@@ -573,56 +572,35 @@ export function OsBadge({ os, arch }: { os: string; arch?: string }) {
 export function ServiceFavicon({
   url,
   proto,
+  category,
   status,
 }: {
   url: string;
   proto: "HTTPS" | "HTTP" | "WSS" | "TCP";
+  category?: "api" | "site";
   status: "ok" | "warn" | "down";
 }) {
-  const [failed, setFailed] = useState(false);
-
-  let host = "";
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    host = "";
-  }
-
-  const canFetchIcon = Boolean(host && (proto === "HTTPS" || proto === "HTTP") && !failed);
-  const ringClass =
+  const toneClass =
     status === "down"
       ? "border-[var(--carmine-border)] bg-[var(--carmine-soft)] text-[var(--carmine)]"
       : status === "warn"
         ? "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
-        : "border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] text-[var(--ink-secondary)]";
+        : category === "api"
+          ? "border-[var(--violet-border)] bg-[var(--violet-soft)] text-[var(--violet)]"
+          : "border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] text-[var(--cobalt)]";
+
+  const Icon =
+    proto === "WSS" ? Radio : proto === "TCP" ? Server : category === "api" ? Webhook : Globe;
 
   return (
     <div
+      title={url}
       className={cn(
         "relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border",
-        ringClass,
+        toneClass,
       )}
     >
-      {canFetchIcon ? (
-        <img
-          src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`}
-          alt=""
-          width={18}
-          height={18}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="h-[18px] w-[18px] rounded-[4px] object-contain"
-        />
-      ) : proto === "WSS" ? (
-        <Radio size={15} />
-      ) : proto === "TCP" ? (
-        <Server size={15} />
-      ) : proto === "HTTPS" ? (
-        <Lock size={14} />
-      ) : (
-        <Globe size={15} />
-      )}
+      <Icon size={15} strokeWidth={1.85} />
       <span
         className="absolute -right-[3px] -bottom-[3px] h-[9px] w-[9px] rounded-full border-2 border-[var(--bg-surface)]"
         style={{

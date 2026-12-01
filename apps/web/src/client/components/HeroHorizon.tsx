@@ -65,7 +65,10 @@ export function HeroHorizon({
     .filter((v) => v > 0)
     .sort((a, b) => a - b);
   const p50 = measuredLats[Math.floor((measuredLats.length - 1) * 0.5)] ?? 0;
-  const p95 = measuredLats[Math.floor((measuredLats.length - 1) * 0.95)] ?? p50;
+  const p95 =
+    measuredLats[
+      Math.max(0, Math.min(measuredLats.length - 1, Math.ceil(measuredLats.length * 0.95) - 1))
+    ] ?? p50;
   const avgUptime =
     services.length > 0
       ? (
