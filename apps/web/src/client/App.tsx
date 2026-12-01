@@ -1,6 +1,11 @@
+import { LiquidGlassFilter } from "@sohumsuthar/liquid-glass";
+import { useLiquidGlassEffects } from "@sohumsuthar/liquid-glass/hooks/useLiquidGlassEffects";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Globe } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Toaster, toast } from "sonner";
 import type {
   BillingMode,
   CreateServiceRequest,
@@ -92,6 +97,7 @@ function advanceDemoSnapshot(prev: TelemetrySnapshot): TelemetrySnapshot {
 export function App() {
   const queryClient = useQueryClient();
   const { t, i18n } = useTranslation();
+  useLiquidGlassEffects({ cursor: true, spotlight: false, reveal: false, scroll: false });
   const activeLang = i18n.resolvedLanguage ?? i18n.language;
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
@@ -111,20 +117,22 @@ export function App() {
   const [live, setLive] = useState(true);
   const [clockText, setClockText] = useState(() => formatClock(new Date()));
   const [drawer, setDrawer] = useState<{ type: "vps" | "web"; id: string } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((text: string) => {
-    setToast(text);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2300);
-  }, []);
+  const showToast = useCallback(
+    (text: string, variant: "default" | "success" | "error" = "default") => {
+      if (variant === "success") toast.success(text);
+      else if (variant === "error") toast.error(text);
+      else toast(text);
+    },
+    [],
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem("landing-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0C0E12" : "#F5F6F8");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#090B10" : "#EEF2F7");
   }, [theme]);
 
   useEffect(() => {
@@ -207,7 +215,7 @@ export function App() {
       if (ctx?.previous) {
         queryClient.setQueryData(TELEMETRY_QUERY_KEY, ctx.previous);
       }
-      showToast(t("toast.saveFailed"));
+      showToast(t("toast.saveFailed"), "error");
     },
   });
 
@@ -232,8 +240,8 @@ export function App() {
       });
       return t("toast.probedDemo", { count: current?.services.length ?? 8 });
     },
-    onSuccess: (message) => showToast(message),
-    onError: () => showToast(t("toast.probeFailed")),
+    onSuccess: (message) => showToast(message, "success"),
+    onError: () => showToast(t("toast.probeFailed"), "error"),
   });
 
   const createServiceMutation = useMutation({
@@ -242,8 +250,8 @@ export function App() {
       await queryClient.invalidateQueries({ queryKey: TELEMETRY_QUERY_KEY });
       return body.name;
     },
-    onSuccess: (name) => showToast(t("toast.serviceAdded", { name })),
-    onError: () => showToast(t("toast.serviceAddFailed")),
+    onSuccess: (name) => showToast(t("toast.serviceAdded", { name }), "success"),
+    onError: () => showToast(t("toast.serviceAddFailed"), "error"),
   });
 
   const deleteServiceMutation = useMutation({
@@ -254,9 +262,9 @@ export function App() {
     },
     onSuccess: (name) => {
       setDrawer(null);
-      showToast(t("toast.serviceDeleted", { name }));
+      showToast(t("toast.serviceDeleted", { name }), "success");
     },
-    onError: () => showToast(t("toast.deleteFailed")),
+    onError: () => showToast(t("toast.deleteFailed"), "error"),
   });
 
   const deleteNodeMutation = useMutation({
@@ -267,9 +275,9 @@ export function App() {
     },
     onSuccess: (name) => {
       setDrawer(null);
-      showToast(t("toast.nodeDeleted", { name }));
+      showToast(t("toast.nodeDeleted", { name }), "success");
     },
-    onError: () => showToast(t("toast.deleteFailed")),
+    onError: () => showToast(t("toast.deleteFailed"), "error"),
   });
 
   const clearSignalsMutation = useMutation({
@@ -277,17 +285,17 @@ export function App() {
       await clearSignals(adminToken);
       await queryClient.invalidateQueries({ queryKey: TELEMETRY_QUERY_KEY });
     },
-    onSuccess: () => showToast(t("toast.signalsCleared")),
-    onError: () => showToast(t("toast.clearFailed")),
+    onSuccess: () => showToast(t("toast.signalsCleared"), "success"),
+    onError: () => showToast(t("toast.clearFailed"), "error"),
   });
 
   const handleCopy = useCallback(
     (text: string, label: string) => {
       navigator.clipboard?.writeText(text).catch(() => {});
       if (text.includes("\n") || text.length > 56) {
-        showToast(t("toast.copiedShort", { label }));
+        showToast(t("toast.copiedShort", { label }), "success");
       } else {
-        showToast(t("toast.copied", { label, text }));
+        showToast(t("toast.copied", { label, text }), "success");
       }
     },
     [showToast, t],
@@ -300,6 +308,11 @@ export function App() {
 
   return (
     <div className="min-h-dvh">
+      <LiquidGlassFilter />
+      <div
+        aria-hidden="true"
+        className="scroll-edge-top pointer-events-none fixed top-0 right-0 left-0 z-30 h-16 opacity-80"
+      />
       <TopNav
         view={view}
         onViewChange={handleViewChange}
@@ -323,83 +336,95 @@ export function App() {
         onOpenAdmin={() => setAdminModalOpen(true)}
       />
 
-      <main className="mx-auto flex max-w-[1240px] flex-col gap-7 px-4 pt-5 pb-24 sm:gap-9 sm:px-6 sm:pt-7 md:pb-16">
+      <main className="mx-auto flex max-w-[1240px] flex-col gap-7 px-3 pt-5 pb-24 sm:gap-9 sm:px-5 sm:pt-7 md:pb-16 lg:px-6">
         {!snapshot ? (
-          <div className="surface-card flex h-44 items-center justify-center rounded-[18px] text-[13px] text-[var(--ink-muted)]">
+          <div className="surface-card flex h-44 items-center justify-center rounded-[22px] text-[13px] text-[var(--ink-muted)]">
             {t("loading")}
           </div>
         ) : (
-          <>
-            {view === "overview" && (
-              <HeroHorizon
-                clockText={clockText}
-                nodes={snapshot.nodes}
-                services={snapshot.services}
-                horizonCpu={snapshot.horizonCpu}
-                horizonLat={snapshot.horizonLat}
-                range={range}
-                onRangeChange={setRange}
-                theme={theme}
-                onInspect={(type, id) => setDrawer({ type, id })}
-              />
-            )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={view}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col gap-7 sm:gap-9"
+            >
+              {view === "overview" && (
+                <HeroHorizon
+                  clockText={clockText}
+                  nodes={snapshot.nodes}
+                  services={snapshot.services}
+                  horizonCpu={snapshot.horizonCpu}
+                  horizonLat={snapshot.horizonLat}
+                  range={range}
+                  onRangeChange={setRange}
+                  theme={theme}
+                  onInspect={(type, id) => setDrawer({ type, id })}
+                />
+              )}
 
-            {(view === "overview" || view === "vps") && (
-              <VpsSection
-                nodes={snapshot.nodes}
-                isAdmin={adminUnlocked}
-                onSelectNode={(id) => setDrawer({ type: "vps", id })}
-                onCopy={handleCopy}
-              />
-            )}
+              {(view === "overview" || view === "vps") && (
+                <VpsSection
+                  nodes={snapshot.nodes}
+                  isAdmin={adminUnlocked}
+                  onSelectNode={(id) => setDrawer({ type: "vps", id })}
+                  onCopy={handleCopy}
+                />
+              )}
 
-            {(view === "overview" || view === "quota") && (
-              <QuotaSection
-                nodes={snapshot.nodes}
-                onSelectNode={(id) => setDrawer({ type: "vps", id })}
-              />
-            )}
+              {(view === "overview" || view === "quota") && (
+                <QuotaSection
+                  nodes={snapshot.nodes}
+                  onSelectNode={(id) => setDrawer({ type: "vps", id })}
+                />
+              )}
 
-            {(view === "overview" || view === "web") && (
-              <WebSection
-                services={snapshot.services}
-                range={range}
-                probing={probeMutation.isPending}
-                isAdmin={adminUnlocked}
-                addingService={createServiceMutation.isPending}
-                onProbeNow={() => probeMutation.mutate()}
-                onAddService={async (body) => {
-                  await createServiceMutation.mutateAsync(body);
-                }}
-                onSelectService={(id) => setDrawer({ type: "web", id })}
-              />
-            )}
+              {(view === "overview" || view === "web") && (
+                <WebSection
+                  services={snapshot.services}
+                  range={range}
+                  probing={probeMutation.isPending}
+                  isAdmin={adminUnlocked}
+                  addingService={createServiceMutation.isPending}
+                  onProbeNow={() => probeMutation.mutate()}
+                  onAddService={async (body) => {
+                    await createServiceMutation.mutateAsync(body);
+                  }}
+                  onSelectService={(id) => setDrawer({ type: "web", id })}
+                />
+              )}
 
-            {(view === "overview" || view === "signals") && (
-              <SignalsSection
-                signals={snapshot.signals}
-                expanded={view === "signals"}
-                isAdmin={adminUnlocked}
-                clearing={clearSignalsMutation.isPending}
-                onExpandAll={() => handleViewChange("signals")}
-                onClearSignals={() => clearSignalsMutation.mutate()}
-                onOpenTarget={(type, id) => setDrawer({ type, id })}
-              />
-            )}
+              {(view === "overview" || view === "signals") && (
+                <SignalsSection
+                  signals={snapshot.signals}
+                  expanded={view === "signals"}
+                  isAdmin={adminUnlocked}
+                  clearing={clearSignalsMutation.isPending}
+                  onExpandAll={() => handleViewChange("signals")}
+                  onClearSignals={() => clearSignalsMutation.mutate()}
+                  onOpenTarget={(type, id) => setDrawer({ type, id })}
+                />
+              )}
 
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5 text-[12px] text-[var(--ink-muted)]">
-              <div>{t(snapshot.source === "d1" ? "footer.d1" : "footer.demo")}</div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {snapshot.nodes.length > 0 ? (
-                  snapshot.nodes.map((n) => (
-                    <RegionBadge key={n.id} iata={n.iata} location={n.location} size="sm" />
-                  ))
-                ) : (
-                  <span className="font-mono-num">EDGE</span>
-                )}
-              </div>
-            </footer>
-          </>
+              <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-hairline)] pt-3.5 text-[12px] text-[var(--ink-muted)]">
+                <div className="inline-flex items-center gap-1.5">
+                  <Globe size={13} className="shrink-0 opacity-70" />
+                  <span>{t(snapshot.source === "d1" ? "footer.d1" : "footer.demo")}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {snapshot.nodes.length > 0 ? (
+                    snapshot.nodes.map((n) => (
+                      <RegionBadge key={n.id} iata={n.iata} location={n.location} size="sm" />
+                    ))
+                  ) : (
+                    <span className="font-mono-num">EDGE</span>
+                  )}
+                </div>
+              </footer>
+            </motion.div>
+          </AnimatePresence>
         )}
       </main>
 
@@ -426,7 +451,7 @@ export function App() {
           setAdminToken(token);
           setAdminUnlocked(true);
           if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
-          showToast(t("toast.adminUnlocked"));
+          showToast(t("toast.adminUnlocked"), "success");
         }}
         onLock={() => {
           setAdminToken("");
@@ -436,15 +461,14 @@ export function App() {
         }}
       />
 
-      <div
-        role="status"
-        aria-live="polite"
-        className={`pointer-events-none fixed bottom-20 left-1/2 z-[100] -translate-x-1/2 rounded-full bg-[var(--bg-tooltip)] px-4 py-2 text-[12.5px] font-medium text-[var(--text-tooltip)] shadow-xl transition-all duration-200 md:bottom-6 ${
-          toast ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
-      >
-        {toast ?? ""}
-      </div>
+      <Toaster
+        theme={theme}
+        position="bottom-center"
+        richColors
+        toastOptions={{
+          className: "landing-glass-toast font-sans text-[13px]",
+        }}
+      />
     </div>
   );
 }

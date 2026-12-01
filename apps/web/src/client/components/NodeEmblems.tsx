@@ -1,4 +1,16 @@
-import { Globe, Radio, Server, Webhook } from "lucide-react";
+import {
+  BookOpen,
+  Cloud,
+  Database,
+  Globe,
+  KeyRound,
+  type LucideIcon,
+  Radio,
+  Server,
+  Terminal,
+  Waypoints,
+  Webhook,
+} from "lucide-react";
 import { cn } from "../utils/cn";
 
 type CountryCode =
@@ -453,7 +465,7 @@ export function RegionBadge({
 
   if (size === "sm") {
     return (
-      <span className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.03em] text-[var(--ink-secondary)]">
+      <span className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2 py-0.5 text-[10.5px] font-semibold tracking-[0.03em] text-[var(--ink-secondary)]">
         {country ? (
           <FlagSvg country={country} className="h-[11px] w-[16px]" />
         ) : (
@@ -465,7 +477,7 @@ export function RegionBadge({
   }
 
   return (
-    <div className="flex h-[40px] w-[44px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] shadow-2xs">
+    <div className="flex h-[42px] w-[46px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] shadow-2xs">
       {country ? (
         <FlagSvg country={country} className="h-[13px] w-[20px]" />
       ) : (
@@ -516,7 +528,7 @@ export function OsBadge({ os, arch }: { os: string; arch?: string }) {
   return (
     <span
       title={arch ? `${os} (${arch})` : os}
-      className="inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-1.5 py-[2px] text-[10.5px] font-medium text-[var(--ink-secondary)]"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-1.5 py-[2px] text-[10.5px] font-medium text-[var(--ink-secondary)]"
     >
       <svg viewBox="0 0 12 12" className="h-[10px] w-[10px] shrink-0" aria-hidden="true">
         {meta.glyph === "arch" && (
@@ -569,6 +581,32 @@ export function OsBadge({ os, arch }: { os: string; arch?: string }) {
   );
 }
 
+function pickServiceIcon(
+  url: string,
+  proto: "HTTPS" | "HTTP" | "WSS" | "TCP",
+  category?: "api" | "site",
+): LucideIcon {
+  const lower = url.toLowerCase();
+  if (
+    lower.includes("pg") ||
+    lower.includes("postgres") ||
+    lower.includes("mysql") ||
+    lower.includes("redis") ||
+    lower.includes("db.")
+  ) {
+    return Database;
+  }
+  if (lower.includes("auth") || lower.includes("sso") || lower.includes("oidc")) return KeyRound;
+  if (lower.includes("cdn") || lower.includes("static") || lower.includes("assets")) return Cloud;
+  if (lower.includes("docs") || lower.includes("wiki") || lower.includes("blog")) return BookOpen;
+  if (lower.includes("hook") || lower.includes("relay") || lower.includes("ingest")) return Webhook;
+  if (lower.includes("proxy") || lower.includes("sub") || lower.includes("clash")) return Waypoints;
+  if (proto === "WSS") return Radio;
+  if (proto === "TCP") return Server;
+  if (category === "api") return Terminal;
+  return Globe;
+}
+
 export function ServiceFavicon({
   url,
   proto,
@@ -589,20 +627,19 @@ export function ServiceFavicon({
           ? "border-[var(--violet-border)] bg-[var(--violet-soft)] text-[var(--violet)]"
           : "border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] text-[var(--cobalt)]";
 
-  const Icon =
-    proto === "WSS" ? Radio : proto === "TCP" ? Server : category === "api" ? Webhook : Globe;
+  const Icon = pickServiceIcon(url, proto, category);
 
   return (
     <div
       title={url}
       className={cn(
-        "relative flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border",
+        "relative flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full border",
         toneClass,
       )}
     >
       <Icon size={15} strokeWidth={1.85} />
       <span
-        className="absolute -right-[3px] -bottom-[3px] h-[9px] w-[9px] rounded-full border-2 border-[var(--bg-surface)]"
+        className="absolute right-0 bottom-0 h-[9px] w-[9px] rounded-full border-2 border-[var(--bg-surface)]"
         style={{
           backgroundColor:
             status === "down"
@@ -613,5 +650,31 @@ export function ServiceFavicon({
         }}
       />
     </div>
+  );
+}
+
+const SECTION_TONE = {
+  cobalt: "border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] text-[var(--cobalt)]",
+  violet: "border-[var(--violet-border)] bg-[var(--violet-soft)] text-[var(--violet)]",
+  jade: "border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade)]",
+  amber: "border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]",
+} as const;
+
+export function SectionIcon({
+  icon: Icon,
+  tone,
+}: {
+  icon: LucideIcon;
+  tone: keyof typeof SECTION_TONE;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border",
+        SECTION_TONE[tone],
+      )}
+    >
+      <Icon size={14} strokeWidth={1.9} />
+    </span>
   );
 }

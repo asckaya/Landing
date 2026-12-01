@@ -1,10 +1,31 @@
-import { Copy, Trash2, X } from "lucide-react";
+import {
+  Activity,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Box,
+  Copy,
+  Cpu,
+  Gauge,
+  HardDrive,
+  Layers,
+  Lock,
+  MapPin,
+  MemoryStick,
+  ShieldCheck,
+  Trash2,
+  TrendingUp,
+  X,
+  Zap,
+} from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BillingMode, TimeRange, VpsNode, WebService } from "../../shared/types";
 import { computeNodeQuota, formatQuotaLimit, formatTraffic, RANGE_META } from "../utils/quota";
 import { HiDPIChart } from "./HiDPIChart";
-import { OsBadge, RegionBadge } from "./NodeEmblems";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
+import { OsBadge, RegionBadge, ServiceFavicon } from "./NodeEmblems";
 import { QuotaBar } from "./QuotaBar";
 
 interface InspectorDrawerProps {
@@ -87,13 +108,13 @@ export function InspectorDrawer({
         role="dialog"
         aria-modal="true"
         aria-hidden={!open}
-        className={`fixed z-50 flex flex-col border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-transform duration-300 ease-out
-          inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[20px] border-t
-          md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-[540px] md:rounded-none md:border-t-0 md:border-l
+        className={`liquid-glass-modal fixed z-50 flex flex-col transition-transform duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]
+          inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[28px]
+          md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[480px] md:rounded-[28px] lg:w-[540px]
           ${
             open
               ? "translate-y-0 md:translate-x-0"
-              : "translate-y-full md:translate-y-0 md:translate-x-full"
+              : "translate-y-full md:translate-y-0 md:translate-x-[calc(100%+24px)]"
           }`}
         style={{ boxShadow: "var(--shadow-drawer)" }}
       >
@@ -140,7 +161,7 @@ export function InspectorDrawer({
                         <button
                           type="button"
                           onClick={() => onCopy(node.ip, t("drawer.copyIpLabel"))}
-                          className="font-mono-num inline-flex items-center gap-1 rounded-[6px] bg-[var(--bg-recessed)] px-2 py-0.5 text-[11.5px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
+                          className="font-mono-num inline-flex items-center gap-1 rounded-full bg-[var(--bg-recessed)] px-2.5 py-0.5 text-[11.5px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
                         >
                           <span>{node.ip}</span>
                           <Copy size={11} />
@@ -152,72 +173,95 @@ export function InspectorDrawer({
                     type="button"
                     onClick={onClose}
                     aria-label={t("drawer.closeAria")}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
                   >
                     <X size={16} />
                   </button>
                 </div>
 
-                <div className="safe-pb flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:gap-6 sm:px-6">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.cpuUsage")}
+                <div className="safe-pb flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 sm:gap-6 sm:px-6">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <Cpu size={12} className="shrink-0 text-[var(--cobalt)]" />
+                        <span className="truncate">{t("drawer.cpuUsage")}</span>
                       </div>
-                      <div className="font-mono-num text-[16px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
+                      <div className="font-mono-num text-[15px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
                         {node.cpu.toFixed(1)}%
                       </div>
                     </div>
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.ramUsage")}
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <MemoryStick size={12} className="shrink-0 text-[var(--violet)]" />
+                        <span className="truncate">{t("drawer.ramUsage")}</span>
                       </div>
-                      <div className="font-mono-num text-[16px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
+                      <div className="font-mono-num text-[15px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
                         {node.ram.toFixed(1)}%
                       </div>
                     </div>
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.loadAvg")}
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <Gauge size={12} className="shrink-0 text-[var(--jade)]" />
+                        <span className="truncate">{t("drawer.loadAvg")}</span>
                       </div>
-                      <div className="font-mono-num pt-0.5 text-[13px] font-semibold text-[var(--ink-primary)] sm:text-[14.5px]">
+                      <div className="font-mono-num truncate pt-0.5 text-[12px] font-semibold text-[var(--ink-primary)] sm:text-[14.5px]">
                         {node.load.map((v) => v.toFixed(2)).join(" ")}
                       </div>
                     </div>
                   </div>
                   <div>
                     <div className="mb-2.5 flex items-center justify-between gap-2 text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.quotaSection")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Gauge size={13.5} className="text-[var(--violet)]" />
+                        <span>{t("drawer.quotaSection")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {t("quota.resetCycle", { day: node.resetDay, left: q.daysLeft })}
                       </span>
                     </div>
-                    <div className="flex flex-col gap-3.5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] p-4">
+                    <div className="flex flex-col gap-3.5 rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] p-3.5 sm:p-4">
                       <div
                         role="group"
                         aria-label={t("drawer.quotaModeAria")}
-                        className="grid grid-cols-3 gap-1 rounded-[9px] bg-[var(--bg-recessed)] p-[3px]"
+                        className="grid grid-cols-3 gap-1 rounded-full bg-[var(--bg-recessed)] p-[3px]"
                       >
                         {(
                           [
-                            ["both", t("drawer.modeBtnBoth")],
-                            ["out", t("drawer.modeBtnOut")],
-                            ["in", t("drawer.modeBtnIn")],
+                            ["both", t("drawer.modeBtnBoth"), ArrowUpDown],
+                            ["out", t("drawer.modeBtnOut"), ArrowUp],
+                            ["in", t("drawer.modeBtnIn"), ArrowDown],
                           ] as const
-                        ).map(([modeKey, label]) => (
-                          <button
-                            key={modeKey}
-                            type="button"
-                            onClick={() => onUpdateNodeQuota(node.id, { billingMode: modeKey })}
-                            className={`h-[30px] rounded-[7px] text-[11.5px] font-medium transition-all sm:text-[12px] ${
-                              node.billingMode === modeKey
-                                ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
-                                : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
+                        ).map(([modeKey, label, ModeIcon]) => {
+                          const active = node.billingMode === modeKey;
+                          return (
+                            <button
+                              key={modeKey}
+                              type="button"
+                              onClick={() => onUpdateNodeQuota(node.id, { billingMode: modeKey })}
+                              className={`relative inline-flex h-[30px] items-center justify-center gap-1 rounded-full px-1.5 text-[11px] font-medium transition-colors sm:text-[12px] ${
+                                active
+                                  ? "text-[var(--ink-primary)]"
+                                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                              }`}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId="drawer-billing-mode"
+                                  transition={SPRING_SNAPPY}
+                                  className="liquid-glass-lens absolute inset-0 rounded-full"
+                                />
+                              )}
+                              <ModeIcon
+                                size={11.5}
+                                strokeWidth={2}
+                                className={`relative z-10 shrink-0 ${
+                                  active ? "text-[var(--cobalt)]" : "opacity-70"
+                                }`}
+                              />
+                              <span className="relative z-10 truncate">{label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
 
                       <div>
@@ -245,7 +289,7 @@ export function InspectorDrawer({
 
                       <div className="grid grid-cols-3 gap-2">
                         <div
-                          className={`rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 ${
+                          className={`rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 ${
                             node.billingMode === "out" ? "opacity-55" : ""
                           }`}
                         >
@@ -265,7 +309,7 @@ export function InspectorDrawer({
                         </div>
 
                         <div
-                          className={`rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 ${
+                          className={`rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2 ${
                             node.billingMode === "in" ? "opacity-55" : ""
                           }`}
                         >
@@ -284,7 +328,7 @@ export function InspectorDrawer({
                           </div>
                         </div>
 
-                        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+                        <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
                           <div className="mb-0.5 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
                             <span>{t("drawer.projectedMonth")}</span>
                             <span>
@@ -327,7 +371,10 @@ export function InspectorDrawer({
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.cpuRamChart")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Activity size={13.5} className="text-[var(--cobalt)]" />
+                        <span>{t("drawer.cpuRamChart")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {metaA}
                       </span>
@@ -351,7 +398,10 @@ export function InspectorDrawer({
 
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.netChart")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <ArrowUpDown size={13.5} className="text-[var(--jade)]" />
+                        <span>{t("drawer.netChart")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {metaB}
                       </span>
@@ -371,10 +421,11 @@ export function InspectorDrawer({
                     />
                   </div>
                   <div>
-                    <div className="mb-2 text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      {t("drawer.hardwareSection")}
+                    <div className="mb-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                      <HardDrive size={13.5} className="text-[var(--ink-secondary)]" />
+                      <span>{t("drawer.hardwareSection")}</span>
                     </div>
-                    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[16px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-2">
                       {[
                         [t("drawer.hwSpec"), node.spec],
                         [t("drawer.hwOs"), node.os],
@@ -396,12 +447,15 @@ export function InspectorDrawer({
                   {node.containers.length > 0 && (
                     <div>
                       <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                        <span>{t("drawer.containersSection")}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Box size={13.5} className="text-[var(--cobalt)]" />
+                          <span>{t("drawer.containersSection")}</span>
+                        </span>
                         <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                           {t("drawer.containersRunning", { count: node.containers.length })}
                         </span>
                       </div>
-                      <div className="overflow-hidden rounded-[10px] border border-[var(--border-subtle)]">
+                      <div className="overflow-hidden rounded-[16px] border border-[var(--border-subtle)]">
                         {node.containers.map((c) => (
                           <div
                             key={c.name}
@@ -415,6 +469,7 @@ export function InspectorDrawer({
                                     c.status === "warn" ? "var(--amber)" : "var(--jade)",
                                 }}
                               />
+                              <Box size={12.5} className="shrink-0 text-[var(--ink-muted)]" />
                               <span className="font-mono-num truncate text-[var(--ink-primary)]">
                                 {c.name}
                               </span>
@@ -440,7 +495,7 @@ export function InspectorDrawer({
                             setConfirmDeleteKey(targetKey);
                           }
                         }}
-                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[9px] border border-[var(--carmine)]/30 bg-[var(--carmine)]/8 text-[12.5px] font-medium text-[var(--carmine)] transition-colors hover:bg-[var(--carmine)]/15"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-[var(--carmine)]/30 bg-[var(--carmine)]/8 text-[12.5px] font-medium text-[var(--carmine)] transition-colors hover:bg-[var(--carmine)]/15"
                       >
                         <Trash2 size={14} />
                         <span>
@@ -469,49 +524,54 @@ export function InspectorDrawer({
 
             return (
               <>
-                <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4 sm:px-6">
-                  <div>
-                    <h3 className="m-0 flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[18px]">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{
-                          backgroundColor: svc.status === "warn" ? "var(--amber)" : "var(--jade)",
-                        }}
-                      />
-                      <span>{svc.name}</span>
-                    </h3>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-secondary)]">
-                      <span className="font-mono-num rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10.5px]">
-                        {svc.proto} · {svc.httpCode}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onCopy(svc.url, t("drawer.copyEndpointLabel"))}
-                        className="font-mono-num inline-flex items-center gap-1 rounded-[6px] bg-[var(--bg-recessed)] px-2 py-0.5 text-[11.5px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
-                      >
-                        <span>{svc.shortUrl}</span>
-                        <Copy size={11} />
-                      </button>
+                <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-hairline)] px-4 py-4 sm:px-6">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ServiceFavicon
+                      url={svc.url}
+                      proto={svc.proto}
+                      category={svc.category}
+                      status={svc.status}
+                    />
+                    <div className="min-w-0">
+                      <h3 className="m-0 truncate text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[18px]">
+                        {svc.name}
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-secondary)]">
+                        <span className="font-mono-num rounded-full bg-[var(--bg-recessed)] px-2 py-0.5 text-[10.5px]">
+                          {svc.proto} · {svc.httpCode}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onCopy(svc.url, t("drawer.copyEndpointLabel"))}
+                          className="font-mono-num inline-flex items-center gap-1 rounded-full bg-[var(--bg-recessed)] px-2.5 py-0.5 text-[11.5px] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
+                        >
+                          <span className="max-w-[180px] truncate sm:max-w-none">
+                            {svc.shortUrl}
+                          </span>
+                          <Copy size={11} className="shrink-0" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={onClose}
                     aria-label={t("drawer.closeAria")}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-recessed)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--border-hairline)] hover:text-[var(--ink-primary)]"
                   >
                     <X size={16} />
                   </button>
                 </div>
 
-                <div className="safe-pb flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:gap-6 sm:px-6">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.currentLatency")}
+                <div className="safe-pb flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-5 sm:gap-6 sm:px-6">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <Zap size={12} className="shrink-0 text-[var(--amber)]" />
+                        <span className="truncate">{t("drawer.currentLatency")}</span>
                       </div>
                       <div
-                        className="font-mono-num text-[16px] font-semibold sm:text-[17px]"
+                        className="font-mono-num text-[15px] font-semibold sm:text-[17px]"
                         style={{
                           color: svc.status === "warn" ? "var(--amber)" : "var(--ink-primary)",
                         }}
@@ -519,20 +579,22 @@ export function InspectorDrawer({
                         {svc.latency} ms
                       </div>
                     </div>
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.uptime30d")}
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <ShieldCheck size={12} className="shrink-0 text-[var(--jade)]" />
+                        <span className="truncate">{t("drawer.uptime30d")}</span>
                       </div>
-                      <div className="font-mono-num text-[16px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
+                      <div className="font-mono-num text-[15px] font-semibold text-[var(--ink-primary)] sm:text-[17px]">
                         {svc.uptime.toFixed(2)}%
                       </div>
                     </div>
-                    <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-3.5 py-3">
-                      <div className="mb-1 text-[11.5px] text-[var(--ink-muted)]">
-                        {t("drawer.tlsRemaining")}
+                    <div className="min-w-0 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-3 sm:px-3.5">
+                      <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)] sm:text-[11.5px]">
+                        <Lock size={12} className="shrink-0 text-[var(--cobalt)]" />
+                        <span className="truncate">{t("drawer.tlsRemaining")}</span>
                       </div>
                       <div
-                        className="font-mono-num text-[16px] font-semibold sm:text-[17px]"
+                        className="font-mono-num text-[15px] font-semibold sm:text-[17px]"
                         style={{ color: svc.tlsDays <= 21 ? "var(--amber)" : "var(--jade)" }}
                       >
                         {t("drawer.daysUnit", { days: svc.tlsDays })}
@@ -541,7 +603,10 @@ export function InspectorDrawer({
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.waterfallSection")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Layers size={13.5} className="text-[var(--violet)]" />
+                        <span>{t("drawer.waterfallSection")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {t("drawer.waterfallTotal", { ms: totalWf })}
                       </span>
@@ -593,7 +658,7 @@ export function InspectorDrawer({
                       ].map(([name, val, col]) => (
                         <div
                           key={String(name)}
-                          className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-2"
+                          className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-2"
                         >
                           <div className="mb-0.5 flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
                             <span
@@ -611,7 +676,10 @@ export function InspectorDrawer({
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.latencyTrend")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <TrendingUp size={13.5} className="text-[var(--cobalt)]" />
+                        <span>{t("drawer.latencyTrend")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {metaW}
                       </span>
@@ -636,12 +704,15 @@ export function InspectorDrawer({
                   </div>
                   <div>
                     <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      <span>{t("drawer.probesSection")}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin size={13.5} className="text-[var(--jade)]" />
+                        <span>{t("drawer.probesSection")}</span>
+                      </span>
                       <span className="font-mono-num text-[11px] font-normal text-[var(--ink-muted)]">
                         {t("drawer.probesCount", { count: svc.probes.length })}
                       </span>
                     </div>
-                    <div className="overflow-hidden rounded-[10px] border border-[var(--border-subtle)]">
+                    <div className="overflow-hidden rounded-[16px] border border-[var(--border-subtle)]">
                       {svc.probes.map((p) => (
                         <div
                           key={p.region}
@@ -654,10 +725,11 @@ export function InspectorDrawer({
                                 backgroundColor: p.ms > 200 ? "var(--amber)" : "var(--jade)",
                               }}
                             />
+                            <MapPin size={12} className="shrink-0 text-[var(--ink-muted)]" />
                             <span className="text-[var(--ink-primary)]">{p.region}</span>
                           </div>
                           <div className="font-mono-num flex items-center gap-3 text-[12px]">
-                            <span className="rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10.5px] text-[var(--ink-secondary)]">
+                            <span className="rounded-full bg-[var(--bg-recessed)] px-2 py-0.5 text-[10.5px] text-[var(--ink-secondary)]">
                               {p.code}
                             </span>
                             <span
@@ -674,10 +746,11 @@ export function InspectorDrawer({
                     </div>
                   </div>
                   <div>
-                    <div className="mb-2 text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                      {t("drawer.tlsSection")}
+                    <div className="mb-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                      <ShieldCheck size={13.5} className="text-[var(--jade)]" />
+                      <span>{t("drawer.tlsSection")}</span>
                     </div>
-                    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[16px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-2">
                       {[
                         [t("drawer.tlsIssuer"), svc.tlsIssuer],
                         [t("drawer.tlsCipher"), svc.tlsCipher],
@@ -711,7 +784,7 @@ export function InspectorDrawer({
                             setConfirmDeleteKey(targetKey);
                           }
                         }}
-                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[9px] border border-[var(--carmine)]/30 bg-[var(--carmine)]/8 text-[12.5px] font-medium text-[var(--carmine)] transition-colors hover:bg-[var(--carmine)]/15"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-[var(--carmine)]/30 bg-[var(--carmine)]/8 text-[12.5px] font-medium text-[var(--carmine)] transition-colors hover:bg-[var(--carmine)]/15"
                       >
                         <Trash2 size={14} />
                         <span>

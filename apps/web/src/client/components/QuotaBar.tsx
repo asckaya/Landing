@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { BillingMode, VpsNode } from "../../shared/types";
 import { BILLING_MODE_STYLE, type ComputedQuota } from "../utils/quota";
@@ -5,12 +6,14 @@ import { BILLING_MODE_STYLE, type ComputedQuota } from "../utils/quota";
 export function ModePill({ mode }: { mode: BillingMode }) {
   const { t } = useTranslation();
   const style = BILLING_MODE_STYLE[mode];
+  const Icon = mode === "both" ? ArrowUpDown : mode === "out" ? ArrowUp : ArrowDown;
   return (
     <span
-      className="inline-flex h-[19px] items-center whitespace-nowrap rounded-[5px] px-1.5 text-[10.5px] font-medium tracking-[0.01em]"
+      className="inline-flex h-[20px] items-center gap-1 whitespace-nowrap rounded-full px-2 text-[10.5px] font-medium tracking-[0.01em]"
       style={{ backgroundColor: style.bgVar, color: style.fgVar }}
     >
-      {t(`billing.${mode}.label`)}
+      <Icon size={10} strokeWidth={2.2} className="shrink-0" />
+      <span>{t(`billing.${mode}.label`)}</span>
     </span>
   );
 }

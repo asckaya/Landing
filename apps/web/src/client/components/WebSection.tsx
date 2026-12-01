@@ -1,10 +1,26 @@
-import { Lock, Plus, RefreshCw, Search } from "lucide-react";
+import NumberFlow from "@number-flow/react";
+import {
+  Activity,
+  AlertTriangle,
+  Globe,
+  Layers,
+  Lock,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Webhook,
+  Zap,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CreateServiceRequest, TimeRange, WebService } from "../../shared/types";
 import { RANGE_META } from "../utils/quota";
 import { FilterPillGroup } from "./FilterPillGroup";
-import { ServiceFavicon } from "./NodeEmblems";
+import { SPRING_GENTLE, SPRING_SNAPPY } from "./MotionPrimitives";
+import { SectionIcon, ServiceFavicon } from "./NodeEmblems";
 
 const CADENCE_SLOTS = 36;
 
@@ -60,10 +76,10 @@ export function WebSection({
   };
 
   const webFilterOptions = [
-    { value: "all", label: t("web.filters.all") },
-    { value: "warn", label: t("web.filters.warn") },
-    { value: "api", label: t("web.filters.api") },
-    { value: "site", label: t("web.filters.site") },
+    { value: "all", label: t("web.filters.all"), icon: Layers },
+    { value: "warn", label: t("web.filters.warn"), icon: AlertTriangle },
+    { value: "api", label: t("web.filters.api"), icon: Webhook },
+    { value: "site", label: t("web.filters.site"), icon: Globe },
   ] as const;
 
   const q = query.trim().toLowerCase();
@@ -113,13 +129,16 @@ export function WebSection({
   return (
     <section aria-label={t("web.aria")} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
-            {t("web.title")}
-          </h2>
-          <span className="font-mono-num text-[12px] text-[var(--ink-muted)]">
-            {t("web.subtitle", { count: filtered.length, range: rangeLabel })}
-          </span>
+        <div className="flex items-center gap-2.5">
+          <SectionIcon icon={Globe} tone="jade" />
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <h2 className="m-0 text-[16px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+              {t("web.title")}
+            </h2>
+            <span className="font-mono-num text-[12px] text-[var(--ink-muted)]">
+              {t("web.subtitle", { count: filtered.length, range: rangeLabel })}
+            </span>
+          </div>
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -130,10 +149,10 @@ export function WebSection({
             onChange={setFilter}
           />
 
-          <div className="relative flex flex-1 items-center sm:flex-initial">
+          <div className="relative flex min-w-[140px] flex-1 items-center sm:min-w-0 sm:flex-initial">
             <Search
               size={13}
-              className="pointer-events-none absolute left-2.5 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute left-3 text-[var(--ink-muted)]"
             />
             <input
               type="search"
@@ -141,7 +160,7 @@ export function WebSection({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("web.searchPlaceholder")}
               aria-label={t("web.searchAria")}
-              className="h-[30px] w-full rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] pr-2.5 pl-[30px] text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none sm:w-[190px] sm:focus:w-[216px]"
+              className="h-[30px] w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] pr-3 pl-[32px] text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none sm:w-[190px] sm:focus:w-[216px]"
             />
           </div>
 
@@ -149,105 +168,130 @@ export function WebSection({
             type="button"
             onClick={onProbeNow}
             disabled={probing}
-            className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-60"
+            className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-60"
           >
             <RefreshCw size={13} className={probing ? "animate-spin" : ""} />
             <span>{t("web.probeNow")}</span>
           </button>
 
           {isAdmin && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => setShowAddForm((prev) => !prev)}
-              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[8px] bg-[var(--cobalt)] px-2.5 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-full bg-[var(--cobalt)] px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
             >
               <Plus size={13.5} />
               <span>{t("web.addBtn")}</span>
-            </button>
+            </motion.button>
           )}
         </div>
       </div>
 
-      {isAdmin && showAddForm && (
-        <form
-          onSubmit={(e) => void handleAddSubmit(e)}
-          className="surface-card flex flex-col gap-3 rounded-[14px] p-4 sm:p-5"
-        >
-          <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
-            {t("web.addTitle")}
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.6fr_140px_110px]">
-            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-              <span>{t("web.fieldName")}</span>
-              <input
-                type="text"
-                required
-                value={svcName}
-                onChange={(e) => setSvcName(e.target.value)}
-                placeholder={t("web.fieldNamePlaceholder")}
-                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-              <span>{t("web.fieldUrl")}</span>
-              <input
-                type="url"
-                required
-                value={svcUrl}
-                onChange={(e) => setSvcUrl(e.target.value)}
-                placeholder={t("web.fieldUrlPlaceholder")}
-                className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-              <span>{t("web.fieldCategory")}</span>
-              <select
-                value={svcCategory}
-                onChange={(e) => setSvcCategory(e.target.value === "api" ? "api" : "site")}
-                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
-              >
-                <option value="site">{t("web.fieldCategorySite")}</option>
-                <option value="api">{t("web.fieldCategoryApi")}</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-              <span>{t("web.fieldExpected")}</span>
-              <input
-                type="number"
-                min={100}
-                max={599}
-                value={svcExpected}
-                onChange={(e) => setSvcExpected(e.target.value)}
-                className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(false)}
-              className="h-8 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            >
-              {t("web.cancelBtn")}
-            </button>
-            <button
-              type="submit"
-              disabled={addingService}
-              className="h-8 rounded-[8px] bg-[var(--cobalt)] px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              {t("web.saveBtn")}
-            </button>
-          </div>
-        </form>
-      )}
+      <AnimatePresence initial={false}>
+        {isAdmin && showAddForm && (
+          <motion.form
+            key="add-service-form"
+            initial={{ opacity: 0, height: 0, y: -6 }}
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={{ opacity: 0, height: 0, y: -6 }}
+            transition={SPRING_GENTLE}
+            onSubmit={(e) => void handleAddSubmit(e)}
+            className="overflow-hidden"
+          >
+            <div className="surface-card flex flex-col gap-3 rounded-[22px] p-4 sm:p-5">
+              <div className="text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                {t("web.addTitle")}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.6fr_140px_110px]">
+                <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                  <span>{t("web.fieldName")}</span>
+                  <input
+                    type="text"
+                    required
+                    value={svcName}
+                    onChange={(e) => setSvcName(e.target.value)}
+                    placeholder={t("web.fieldNamePlaceholder")}
+                    className="h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                  <span>{t("web.fieldUrl")}</span>
+                  <input
+                    type="url"
+                    required
+                    value={svcUrl}
+                    onChange={(e) => setSvcUrl(e.target.value)}
+                    placeholder={t("web.fieldUrlPlaceholder")}
+                    className="font-mono-num h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                  <span>{t("web.fieldCategory")}</span>
+                  <select
+                    value={svcCategory}
+                    onChange={(e) => setSvcCategory(e.target.value === "api" ? "api" : "site")}
+                    className="h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+                  >
+                    <option value="site">{t("web.fieldCategorySite")}</option>
+                    <option value="api">{t("web.fieldCategoryApi")}</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                  <span>{t("web.fieldExpected")}</span>
+                  <input
+                    type="number"
+                    min={100}
+                    max={599}
+                    value={svcExpected}
+                    onChange={(e) => setSvcExpected(e.target.value)}
+                    className="font-mono-num h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+                  />
+                </label>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm(false)}
+                  className="h-8 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                >
+                  {t("web.cancelBtn")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={addingService}
+                  className="h-8 rounded-full bg-[var(--cobalt)] px-4 text-[12px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  {t("web.saveBtn")}
+                </button>
+              </div>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
-      <div className="surface-card overflow-hidden rounded-[14px]">
+      <div className="surface-card overflow-hidden rounded-[22px]">
         <div className="hidden grid-cols-[minmax(220px,1.4fr)_minmax(240px,1.8fr)_76px_84px_106px] gap-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-5 py-2.5 text-[11.5px] font-medium text-[var(--ink-muted)] lg:grid">
-          <span>{t("web.colService")}</span>
-          <span>{t("web.colCadence", { range: rangeLabel })}</span>
-          <span className="text-right">{t("web.colUptime")}</span>
-          <span className="text-right">{t("web.colLatency")}</span>
-          <span className="text-right">{t("web.colTls")}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Globe size={12} />
+            <span>{t("web.colService")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Activity size={12} />
+            <span>{t("web.colCadence", { range: rangeLabel })}</span>
+          </span>
+          <span className="inline-flex items-center justify-end gap-1.5">
+            <ShieldCheck size={12} />
+            <span>{t("web.colUptime")}</span>
+          </span>
+          <span className="inline-flex items-center justify-end gap-1.5">
+            <Zap size={12} />
+            <span>{t("web.colLatency")}</span>
+          </span>
+          <span className="inline-flex items-center justify-end gap-1.5">
+            <Lock size={12} />
+            <span>{t("web.colTls")}</span>
+          </span>
         </div>
 
         {filtered.length === 0 ? (
@@ -288,7 +332,7 @@ export function WebSection({
                         <span className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
                           {s.name}
                         </span>
-                        <span className="font-mono-num shrink-0 rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
+                        <span className="font-mono-num shrink-0 rounded-full bg-[var(--bg-recessed)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
                           {s.proto}
                         </span>
                       </div>
@@ -352,18 +396,22 @@ export function WebSection({
                     <strong className="text-[var(--ink-primary)]">{s.uptime.toFixed(2)}%</strong>
                   </span>
                   <span
-                    className={`font-mono-num inline-flex h-[22px] items-center gap-1 rounded-[5px] px-2 text-[11px] ${
+                    className={`font-mono-num inline-flex h-[22px] items-center gap-1 rounded-full px-2.5 text-[11px] ${
                       tlsWarn
                         ? "border border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                         : "bg-[var(--bg-recessed)] text-[var(--ink-secondary)]"
                     }`}
                   >
-                    <Lock size={10} />
+                    {tlsWarn ? <ShieldAlert size={10.5} /> : <Lock size={10} />}
                     <span>{tlsText}</span>
                   </span>
                 </div>
                 <div className="font-mono-num hidden text-right text-[13px] font-medium text-[var(--ink-primary)] lg:block">
-                  {s.uptime.toFixed(2)}%
+                  <NumberFlow
+                    value={s.uptime}
+                    format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+                    suffix="%"
+                  />
                 </div>
                 <div
                   className={`font-mono-num hidden text-right text-[13px] transition-opacity lg:block ${
@@ -379,17 +427,17 @@ export function WebSection({
                     fontWeight: s.status !== "ok" ? 600 : 400,
                   }}
                 >
-                  {s.latency} ms
+                  <NumberFlow value={s.latency} suffix=" ms" />
                 </div>
                 <div className="hidden justify-end lg:flex">
                   <span
-                    className={`font-mono-num inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[6px] px-2 text-[11px] ${
+                    className={`font-mono-num inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] ${
                       tlsWarn
                         ? "border border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                         : "bg-[var(--bg-recessed)] text-[var(--ink-secondary)]"
                     }`}
                   >
-                    <Lock size={10} />
+                    {tlsWarn ? <ShieldAlert size={10.5} /> : <Lock size={10} />}
                     <span>{tlsText}</span>
                   </span>
                 </div>
@@ -398,16 +446,23 @@ export function WebSection({
           })
         )}
       </div>
-      {tooltip && (
-        <div
-          role="tooltip"
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full -mt-2 whitespace-nowrap rounded-[8px] bg-[var(--bg-tooltip)] px-2.5 py-1.5 text-[11.5px] leading-[1.45] text-[var(--text-tooltip)] shadow-xl"
-          style={{ left: tooltip.x, top: tooltip.y }}
-        >
-          <div className="mb-0.5 font-semibold">{tooltip.title}</div>
-          <div className="font-mono-num opacity-85">{tooltip.sub}</div>
-        </div>
-      )}
+      <AnimatePresence>
+        {tooltip && (
+          <motion.div
+            key="cadence-tooltip"
+            role="tooltip"
+            initial={{ opacity: 0, scale: 0.94, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 4 }}
+            transition={SPRING_SNAPPY}
+            className="pointer-events-none fixed z-50 -mt-2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[14px] border border-white/12 bg-[var(--bg-tooltip)] px-3 py-2 text-[11.5px] leading-[1.45] text-[var(--text-tooltip)] shadow-xl backdrop-blur-md"
+            style={{ left: tooltip.x, top: tooltip.y }}
+          >
+            <div className="mb-0.5 font-semibold">{tooltip.title}</div>
+            <div className="font-mono-num opacity-85">{tooltip.sub}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

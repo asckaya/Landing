@@ -274,7 +274,7 @@ export function HiDPIChart({
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] touch-pan-y"
+      className="relative w-full overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] touch-pan-y"
       style={{ height }}
     >
       <canvas
