@@ -11,6 +11,9 @@ interface HiDPIChartProps {
   height?: number;
   unit?: string;
   fixedMax?: number;
+  dualScale?: boolean;
+  unitA?: string;
+  unitB?: string;
   startLabel?: string;
   midLabel?: string;
   nowLabel?: string;
@@ -41,6 +44,9 @@ export function HiDPIChart({
   height = 148,
   unit = "",
   fixedMax,
+  dualScale = false,
+  unitA = "%",
+  unitB = "ms",
   startLabel = "-60m",
   midLabel = "-30m",
   nowLabel = "Now",
@@ -86,8 +92,8 @@ export function HiDPIChart({
     const colorA = getVar(colorAVar);
     const colorB = getVar(colorBVar);
 
-    const padL = showAxes ? 36 : 12;
-    const padR = showAxes ? 14 : 12;
+    const padL = showAxes ? 36 : dualScale ? 32 : 12;
+    const padR = showAxes ? 14 : dualScale ? 44 : 12;
     const padT = 14;
     const padB = showAxes ? 22 : 12;
     const usableW = Math.max(10, w - padL - padR);
@@ -96,7 +102,12 @@ export function HiDPIChart({
     ctx.clearRect(0, 0, w, h);
 
     const allVals = seriesA.concat(seriesB);
-    const maxVal = fixedMax ?? Math.max(10, Math.ceil(Math.max(...allVals, 1) * 1.18));
+    const maxA = dualScale
+      ? Math.max(20, Math.min(100, Math.ceil((Math.max(...seriesA, 5) * 1.4) / 5) * 5))
+      : (fixedMax ?? Math.max(10, Math.ceil(Math.max(...allVals, 1) * 1.18)));
+    const maxB = dualScale
+      ? Math.max(80, Math.ceil((Math.max(...seriesB, 20) * 1.35) / 20) * 20)
+      : maxA;
     ctx.save();
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = 1;
@@ -114,21 +125,29 @@ export function HiDPIChart({
       ctx.lineTo(w - padR, y);
       ctx.stroke();
       if (showAxes) {
-        const val = Math.round(maxVal * (1 - ratio));
+        const val = Math.round(maxA * (1 - ratio));
         ctx.fillText(`${val}${unit}`, padL - 6, y);
+      } else if (dualScale && (i === 0 || i === steps)) {
+        const valA = Math.round(maxA * (1 - ratio));
+        const valB = Math.round(maxB * (1 - ratio));
+        ctx.textAlign = "right";
+        ctx.fillStyle = inkMuted;
+        ctx.fillText(`${valA}${unitA}`, padL - 5, y);
+        ctx.textAlign = "left";
+        ctx.fillText(`${valB}${unitB}`, w - padR + 6, y);
       }
     }
     ctx.restore();
 
     const n = Math.max(2, seriesA.length);
-    const toPts = (arr: number[]) =>
+    const toPts = (arr: number[], scaleMax: number) =>
       arr.map((v, i) => ({
         x: padL + (i / (n - 1)) * usableW,
-        y: padT + usableH - (Math.min(maxVal, Math.max(0, v)) / maxVal) * usableH,
+        y: padT + usableH - (Math.min(scaleMax, Math.max(0, v)) / scaleMax) * usableH,
       }));
 
-    const ptsA = toPts(seriesA);
-    const ptsB = toPts(seriesB);
+    const ptsA = toPts(seriesA, maxA);
+    const ptsB = toPts(seriesB, maxB);
     ctx.save();
     ctx.beginPath();
     drawSmooth(ctx, ptsA);
@@ -221,6 +240,9 @@ export function HiDPIChart({
     theme,
     unit,
     fixedMax,
+    dualScale,
+    unitA,
+    unitB,
     startLabel,
     midLabel,
     nowLabel,
@@ -234,8 +256,8 @@ export function HiDPIChart({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const padL = showAxes ? 36 : 12;
-    const padR = showAxes ? 14 : 12;
+    const padL = showAxes ? 36 : dualScale ? 32 : 12;
+    const padR = showAxes ? 14 : dualScale ? 44 : 12;
     const ratio = Math.max(
       0,
       Math.min(1, (clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR)),

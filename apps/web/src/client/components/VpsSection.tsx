@@ -1,10 +1,28 @@
-import { Check, Copy, Eye, EyeOff, Plus, Server, Terminal } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Cpu,
+  Eye,
+  EyeOff,
+  HardDrive,
+  MemoryStick,
+  Plus,
+  Server,
+  Terminal,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BillingMode, VpsNode } from "../../shared/types";
 import { cn } from "../utils/cn";
-import { computeNodeQuota, computeSparkPoints, meterColor } from "../utils/quota";
+import {
+  computeNodeQuota,
+  computeSparkPoints,
+  formatQuotaLimit,
+  formatTraffic,
+  meterColor,
+} from "../utils/quota";
 import { FilterPillGroup } from "./FilterPillGroup";
+import { OsBadge, RegionBadge } from "./NodeEmblems";
 import { ModePill, QuotaBar } from "./QuotaBar";
 
 const INSTALL_SCRIPT_URL =
@@ -341,7 +359,16 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
           )}
         </div>
       ) : layout === "grid" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4",
+            filtered.length === 1
+              ? "max-w-xl"
+              : filtered.length === 2
+                ? "md:grid-cols-2"
+                : "sm:grid-cols-2 xl:grid-cols-3",
+          )}
+        >
           {filtered.map((n) => {
             const q = computeNodeQuota(n);
             const valColor =
@@ -359,54 +386,74 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                 className="surface-card-interactive flex flex-col gap-3.5 rounded-[14px] p-4 text-left sm:px-5 sm:py-[18px]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="font-mono-num flex h-[34px] w-[38px] shrink-0 items-center justify-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[11px] font-semibold tracking-[0.04em] text-[var(--ink-secondary)]">
-                      {n.iata}
-                    </div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <RegionBadge iata={n.iata} location={n.location} size="md" />
                     <div className="min-w-0">
-                      <div className="truncate text-[14.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
-                        {n.name}
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[14.5px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+                          {n.name}
+                        </span>
+                        <OsBadge os={n.os} arch={n.arch} />
                       </div>
                       <div className="tabular-nums mt-0.5 truncate text-[11.5px] text-[var(--ink-muted)]">
+                        {n.location ? `${n.location} · ` : ""}
                         {n.summary}
                       </div>
                     </div>
                   </div>
-                  <div className="font-mono-num flex shrink-0 items-center gap-1.5 pt-0.5 text-[11.5px] text-[var(--ink-secondary)]">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: n.online ? "var(--jade)" : "var(--carmine)" }}
-                    />
+                  <div className="font-mono-num inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          n.online ? "pulse-ring bg-[var(--jade)]" : "bg-[var(--carmine)]",
+                        )}
+                      />
+                    </span>
                     <span>{n.uptime}</span>
                   </div>
                 </div>
                 <div className="flex flex-col gap-2">
                   {[
-                    { label: t("vps.cpu"), val: n.cpu, base: "var(--cobalt)" },
-                    { label: t("vps.ram"), val: n.ram, base: "var(--ink-secondary)" },
-                    { label: t("vps.disk"), val: n.disk, base: "var(--ink-muted)" },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="grid grid-cols-[36px_minmax(0,1fr)_38px] items-center gap-2.5"
-                    >
-                      <span className="text-[11.5px] text-[var(--ink-secondary)]">
-                        {item.label}
-                      </span>
-                      <div className="h-1 overflow-hidden rounded-full bg-[var(--bg-recessed)]">
-                        <div
-                          className="h-full rounded-full transition-[width,background-color] duration-500 ease-out"
-                          style={{
-                            width: `${item.val.toFixed(1)}%`,
-                            backgroundColor: meterColor(item.val, item.base),
-                          }}
-                        />
+                    { icon: Cpu, label: t("vps.cpu"), val: n.cpu, base: "var(--cobalt)" },
+                    {
+                      icon: MemoryStick,
+                      label: t("vps.ram"),
+                      val: n.ram,
+                      base: "var(--violet)",
+                    },
+                    {
+                      icon: HardDrive,
+                      label: t("vps.disk"),
+                      val: n.disk,
+                      base: "var(--ink-secondary)",
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className="grid grid-cols-[54px_minmax(0,1fr)_38px] items-center gap-2.5"
+                      >
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--ink-secondary)]">
+                          <Icon size={11.5} className="shrink-0 text-[var(--ink-muted)]" />
+                          <span>{item.label}</span>
+                        </span>
+                        <div className="h-[5px] overflow-hidden rounded-full bg-[var(--bg-recessed)]">
+                          <div
+                            className="h-full rounded-full transition-[width,background-color] duration-500 ease-out"
+                            style={{
+                              width: `${Math.max(item.val > 0 ? 2 : 0, item.val).toFixed(1)}%`,
+                              backgroundColor: meterColor(item.val, item.base),
+                            }}
+                          />
+                        </div>
+                        <span className="font-mono-num text-right text-[11.5px] text-[var(--ink-primary)]">
+                          {item.val.toFixed(0)}%
+                        </span>
                       </div>
-                      <span className="font-mono-num text-right text-[11.5px] text-[var(--ink-primary)]">
-                        {item.val.toFixed(0)}%
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 <div
                   className="flex flex-col gap-1.5 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-surface-hover)] px-2.5 py-2"
@@ -427,14 +474,15 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                         fontWeight: q.severity !== "ok" ? 600 : 400,
                       }}
                     >
-                      {q.counted.toFixed(2)} / {n.quotaLimitTB.toFixed(1)} TB ({q.pct.toFixed(0)}%)
+                      {formatTraffic(q.counted)} / {formatQuotaLimit(n.quotaLimitTB)} (
+                      {q.pct < 1 && q.pct > 0 ? q.pct.toFixed(1) : q.pct.toFixed(0)}%)
                     </span>
                   </div>
                   <QuotaBar node={n} quota={q} size="sm" />
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
                   <svg
-                    className="h-5 w-[72px] shrink-0"
+                    className="h-5 w-[76px] shrink-0"
                     viewBox="0 0 72 20"
                     fill="none"
                     aria-hidden="true"
@@ -450,8 +498,8 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                   </svg>
                   <div className="font-mono-num flex items-center gap-2.5 text-[11.5px] text-[var(--ink-secondary)]">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="text-[var(--ink-primary)]">↓ {n.rx.toFixed(1)}</span>
-                      <span className="text-[var(--ink-muted)]">↑ {n.tx.toFixed(1)} MB/s</span>
+                      <span className="text-[var(--jade)]">↓ {n.rx.toFixed(1)}</span>
+                      <span className="text-[var(--violet)]">↑ {n.tx.toFixed(1)} MB/s</span>
                     </span>
                     <span title={t("vps.loadTitle")}>L {n.load[0].toFixed(2)}</span>
                   </div>
@@ -484,12 +532,18 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--jade)]" />
-                        <span className="font-mono-num rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--ink-secondary)]">
-                          {n.iata}
-                        </span>
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: n.online ? "var(--jade)" : "var(--carmine)",
+                          }}
+                        />
+                        <RegionBadge iata={n.iata} location={n.location} size="sm" />
                         <div>
-                          <div className="font-medium text-[var(--ink-primary)]">{n.name}</div>
+                          <div className="flex items-center gap-1.5 font-medium text-[var(--ink-primary)]">
+                            <span>{n.name}</span>
+                            <OsBadge os={n.os} arch={n.arch} />
+                          </div>
                           <div className="text-[11.5px] text-[var(--ink-muted)]">
                             {n.spec.split(" · ").slice(0, 2).join(" / ")} · {n.location}
                           </div>
@@ -519,7 +573,7 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                             className="h-full rounded-full transition-[width] duration-500"
                             style={{
                               width: `${n.ram.toFixed(1)}%`,
-                              backgroundColor: meterColor(n.ram, "var(--ink-secondary)"),
+                              backgroundColor: meterColor(n.ram, "var(--violet)"),
                             }}
                           />
                         </div>
@@ -529,8 +583,8 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                       </div>
                     </td>
                     <td className="font-mono-num px-4 py-3 text-[12px]">
-                      <span>↓ {n.rx.toFixed(1)}</span>{" "}
-                      <span className="text-[var(--ink-muted)]">/ ↑ {n.tx.toFixed(1)} MB/s</span>
+                      <span className="text-[var(--jade)]">↓ {n.rx.toFixed(1)}</span>{" "}
+                      <span className="text-[var(--violet)]">/ ↑ {n.tx.toFixed(1)} MB/s</span>
                     </td>
                     <td className="min-w-[200px] px-4 py-3">
                       <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -541,7 +595,7 @@ export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionP
                             color: q.severity !== "ok" ? "var(--amber)" : "var(--ink-primary)",
                           }}
                         >
-                          {q.counted.toFixed(2)} / {n.quotaLimitTB.toFixed(1)} TB
+                          {formatTraffic(q.counted)} / {formatQuotaLimit(n.quotaLimitTB)}
                         </span>
                       </div>
                       <QuotaBar node={n} quota={q} size="sm" />

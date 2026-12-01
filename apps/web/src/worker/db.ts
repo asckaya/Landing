@@ -15,6 +15,7 @@ import { buildDemoSnapshot } from "./seed";
 
 const BYTES_PER_TB = 1024 ** 4;
 const ONLINE_STALE_MS = 90_000;
+const WARN_LATENCY_MS = 500;
 const MAX_NODE_HISTORY = 36;
 const MAX_SERVICE_CHECKS = 48;
 const MAX_SIGNALS = 60;
@@ -424,8 +425,8 @@ export async function getTelemetrySnapshot(
         rx: Number(row.rxMbps.toFixed(1)),
         tx: Number(row.txMbps.toFixed(1)),
         billingMode: row.billingMode,
-        rxUsedTB: Number((row.rxUsedBytes / BYTES_PER_TB).toFixed(3)),
-        txUsedTB: Number((row.txUsedBytes / BYTES_PER_TB).toFixed(3)),
+        rxUsedTB: Number((row.rxUsedBytes / BYTES_PER_TB).toFixed(6)),
+        txUsedTB: Number((row.txUsedBytes / BYTES_PER_TB).toFixed(6)),
         quotaLimitTB: Number((row.quotaLimitGb / 1024).toFixed(2)),
         alertThreshold: row.alertThreshold,
         resetDay: row.resetDay,
@@ -447,13 +448,13 @@ export async function getTelemetrySnapshot(
       const uptime = checks.length > 0 ? Number(((okCount / checks.length) * 100).toFixed(2)) : 100;
       const latency = latest?.ms ?? 0;
       const status: WebService["status"] =
-        latest && !latest.ok ? "down" : latency > 220 ? "warn" : "ok";
+        latest && !latest.ok ? "down" : latency > WARN_LATENCY_MS ? "warn" : "ok";
 
       const cadence: CadenceSlot[] = checks.map((c) => ({
-        state: !c.ok ? "down" : c.ms > 220 ? "warn" : "ok",
+        state: !c.ok ? "down" : c.ms > WARN_LATENCY_MS ? "warn" : "ok",
         latency: c.ms,
         avail: c.ok ? 100 : 0,
-        heightPct: !c.ok ? 100 : Math.max(46, Math.min(95, 45 + Math.round(c.ms / 6))),
+        heightPct: !c.ok ? 100 : Math.max(58, Math.min(96, 56 + Math.round(c.ms / 10))),
       }));
 
       const latestByRegion = new Map<string, StoredCheckSample>();
@@ -522,15 +523,44 @@ export async function getTelemetrySnapshot(
     const avgLat =
       services.length > 0 ? services.reduce((sum, s) => sum + s.latency, 0) / services.length : 0;
 
+    const horizonLen = 36;
+    const horizonCpu = Array.from({ length: horizonLen }, (_, idx) => {
+      let sum = 0;
+      let count = 0;
+      for (const n of vpsNodes) {
+        const hist = n.cpuHist;
+        if (hist.length === 0) continue;
+        const offset = hist.length - horizonLen + idx;
+        const sample = offset >= 0 ? hist[offset] : hist[0];
+        if (sample !== undefined) {
+          sum += sample;
+          count++;
+        }
+      }
+      return Number(Math.max(0, count > 0 ? sum / count : avgCpu).toFixed(1));
+    });
+
+    const horizonLat = Array.from({ length: horizonLen }, (_, idx) => {
+      let sum = 0;
+      let count = 0;
+      for (const s of services) {
+        const hist = s.p50Hist;
+        if (hist.length === 0) continue;
+        const offset = hist.length - horizonLen + idx;
+        const sample = offset >= 0 ? hist[offset] : hist[0];
+        if (sample !== undefined) {
+          sum += sample;
+          count++;
+        }
+      }
+      return Number(Math.max(0, count > 0 ? sum / count : avgLat).toFixed(1));
+    });
+
     return {
       source: "d1",
       generatedAt: now,
-      horizonCpu: Array.from({ length: 36 }, (_, i) =>
-        Number((avgCpu + Math.sin(i / 4) * 3).toFixed(1)),
-      ),
-      horizonLat: Array.from({ length: 36 }, (_, i) =>
-        Number(Math.max(1, avgLat + Math.cos(i / 5) * 4).toFixed(1)),
-      ),
+      horizonCpu,
+      horizonLat,
       nodes: vpsNodes,
       services,
       signals: signalEvents,

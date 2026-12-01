@@ -20,6 +20,7 @@ import {
 import { AdminModal } from "./components/AdminModal";
 import { HeroHorizon } from "./components/HeroHorizon";
 import { InspectorDrawer } from "./components/InspectorDrawer";
+import { RegionBadge } from "./components/NodeEmblems";
 import { QuotaSection } from "./components/QuotaSection";
 import { SignalsSection } from "./components/SignalsSection";
 import { TopNav } from "./components/TopNav";
@@ -388,7 +389,15 @@ export function App() {
 
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5 text-[12px] text-[var(--ink-muted)]">
               <div>{t(snapshot.source === "d1" ? "footer.d1" : "footer.demo")}</div>
-              <div className="font-mono-num">NRT · SIN · FRA · SJC</div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {snapshot.nodes.length > 0 ? (
+                  snapshot.nodes.map((n) => (
+                    <RegionBadge key={n.id} iata={n.iata} location={n.location} size="sm" />
+                  ))
+                ) : (
+                  <span className="font-mono-num">EDGE</span>
+                )}
+              </div>
             </footer>
           </>
         )}

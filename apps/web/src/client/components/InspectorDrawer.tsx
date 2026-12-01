@@ -2,8 +2,9 @@ import { Copy, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BillingMode, TimeRange, VpsNode, WebService } from "../../shared/types";
-import { computeNodeQuota, RANGE_META } from "../utils/quota";
+import { computeNodeQuota, formatQuotaLimit, formatTraffic, RANGE_META } from "../utils/quota";
 import { HiDPIChart } from "./HiDPIChart";
+import { OsBadge, RegionBadge } from "./NodeEmblems";
 import { QuotaBar } from "./QuotaBar";
 
 interface InspectorDrawerProps {
@@ -122,11 +123,10 @@ export function InspectorDrawer({
               <>
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4 sm:px-6">
                   <div>
-                    <h3 className="m-0 flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[18px]">
-                      <span className="font-mono-num rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]">
-                        {node.iata}
-                      </span>
+                    <h3 className="m-0 flex flex-wrap items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[18px]">
+                      <RegionBadge iata={node.iata} location={node.location} size="sm" />
                       <span>{node.name}</span>
+                      <OsBadge os={node.os} arch={node.arch} />
                     </h3>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-secondary)]">
                       <span className="inline-flex items-center gap-1.5">
@@ -236,7 +236,7 @@ export function InspectorDrawer({
                                     : "var(--ink-primary)",
                             }}
                           >
-                            {q.counted.toFixed(2)} / {node.quotaLimitTB.toFixed(1)} TB (
+                            {formatTraffic(q.counted)} / {formatQuotaLimit(node.quotaLimitTB)} (
                             {q.pct.toFixed(1)}%)
                           </span>
                         </div>
@@ -260,7 +260,7 @@ export function InspectorDrawer({
                             </span>
                           </div>
                           <div className="font-mono-num text-[13px] font-semibold text-[var(--ink-primary)]">
-                            {node.rxUsedTB.toFixed(2)} TB
+                            {formatTraffic(node.rxUsedTB)}
                           </div>
                         </div>
 
@@ -280,7 +280,7 @@ export function InspectorDrawer({
                             </span>
                           </div>
                           <div className="font-mono-num text-[13px] font-semibold text-[var(--ink-primary)]">
-                            {node.txUsedTB.toFixed(2)} TB
+                            {formatTraffic(node.txUsedTB)}
                           </div>
                         </div>
 

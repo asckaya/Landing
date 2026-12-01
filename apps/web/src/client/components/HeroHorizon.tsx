@@ -1,7 +1,14 @@
+import { Activity, ArrowUpDown, Server, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TimeRange, VpsNode, WebService } from "../../shared/types";
-import { computeNodeQuota, RANGE_META } from "../utils/quota";
+import {
+  computeNodeQuota,
+  formatQuotaLimit,
+  formatTraffic,
+  RANGE_META,
+  summarizeClusterSpecs,
+} from "../utils/quota";
 import { HiDPIChart } from "./HiDPIChart";
 
 interface HeroHorizonProps {
@@ -36,6 +43,7 @@ export function HeroHorizon({
   const totalRx = nodes.reduce((s, n) => s + n.rx, 0);
   const totalTx = nodes.reduce((s, n) => s + n.tx, 0);
   const avgLoad = nodes.length > 0 ? nodes.reduce((s, n) => s + n.load[0], 0) / nodes.length : 0;
+  const clusterSpecs = summarizeClusterSpecs(nodes);
 
   let totalCounted = 0;
   let totalLimit = 0;
@@ -49,12 +57,15 @@ export function HeroHorizon({
     }
   }
 
+  const downSvcs = services.filter((s) => s.status === "down");
+  const slowSvcs = services.filter((s) => s.status === "warn");
   const warnSvcs = services.filter((s) => s.status !== "ok");
-  const healthyLats = services
-    .filter((s) => s.status === "ok")
+  const measuredLats = services
     .map((s) => s.latency)
+    .filter((v) => v > 0)
     .sort((a, b) => a - b);
-  const p50 = healthyLats[Math.floor(healthyLats.length / 2)] ?? 0;
+  const p50 = measuredLats[Math.floor((measuredLats.length - 1) * 0.5)] ?? 0;
+  const p95 = measuredLats[Math.floor((measuredLats.length - 1) * 0.95)] ?? p50;
   const avgUptime =
     services.length > 0
       ? (
@@ -174,11 +185,13 @@ export function HeroHorizon({
             seriesB={horizonLat}
             colorAVar="--cobalt"
             colorBVar="--jade"
-            fillLight="rgba(37, 88, 217, 0.11)"
+            fillLight="rgba(37, 88, 217, 0.12)"
             fillDark="rgba(82, 133, 246, 0.22)"
             theme={theme}
-            height={104}
-            fixedMax={85}
+            height={110}
+            dualScale
+            unitA="%"
+            unitB="ms"
             nowLabel={t("chartNow")}
             showAxes={false}
             onHoverChange={setHoverIdx}
@@ -188,7 +201,10 @@ export function HeroHorizon({
       <div className="grid grid-cols-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] lg:grid-cols-4">
         <div className="border-r border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-6 sm:py-[18px] lg:border-b-0">
           <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--ink-secondary)]">
-            <span>{t("hero.statNodesTitle")}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Server size={13} className="text-[var(--cobalt)]" />
+              <span>{t("hero.statNodesTitle")}</span>
+            </span>
             <span className="font-mono-num text-[var(--jade)]">
               {nodes.length > 0 ? `${Math.round((onlineNodes / nodes.length) * 100)}%` : "0%"}
             </span>
@@ -202,13 +218,20 @@ export function HeroHorizon({
             </span>
           </div>
           <div className="tabular-nums mt-1 text-[11.5px] text-[var(--ink-muted)] sm:text-[12px]">
-            {t("hero.statNodesAvgLoad", { avg: avgLoad.toFixed(2) })}
+            {t("hero.statNodesAvgLoad", {
+              avg: avgLoad.toFixed(2),
+              vcpu: clusterSpecs.vcpu,
+              ram: clusterSpecs.ramGb,
+            })}
           </div>
         </div>
 
         <div className="border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-6 sm:py-[18px] lg:border-r lg:border-b-0">
           <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--ink-secondary)]">
-            <span>{t("hero.statQuotaTitle")}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <ArrowUpDown size={13} className="text-[var(--violet)]" />
+              <span>{t("hero.statQuotaTitle")}</span>
+            </span>
             <span
               className="font-mono-num"
               style={{ color: quotaWarns.length > 0 ? "var(--amber)" : "var(--jade)" }}
@@ -219,9 +242,9 @@ export function HeroHorizon({
             </span>
           </div>
           <div className="font-mono-num flex items-baseline gap-1.5 text-[18px] font-medium tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[20.5px]">
-            <span>{totalCounted.toFixed(2)}</span>
+            <span>{formatTraffic(totalCounted)}</span>
             <span className="font-sans text-[12px] font-normal text-[var(--ink-muted)]">
-              / {totalLimit.toFixed(1)} TB
+              / {formatQuotaLimit(totalLimit)}
             </span>
           </div>
           <div className="tabular-nums mt-1 text-[11.5px] text-[var(--ink-muted)] sm:text-[12px]">
@@ -231,7 +254,10 @@ export function HeroHorizon({
 
         <div className="border-r border-[var(--border-hairline)] px-4 py-3.5 sm:px-6 sm:py-[18px]">
           <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--ink-secondary)]">
-            <span>{t("hero.statUptimeTitle")}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck size={13} className="text-[var(--jade)]" />
+              <span>{t("hero.statUptimeTitle")}</span>
+            </span>
             <span className="font-mono-num">{range}</span>
           </div>
           <div className="font-mono-num text-[18px] font-medium tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[20.5px]">
@@ -240,14 +266,18 @@ export function HeroHorizon({
           <div className="tabular-nums mt-1 text-[11.5px] text-[var(--ink-muted)] sm:text-[12px]">
             {t("hero.statUptimeDetail", {
               fast: services.length - warnSvcs.length,
-              slow: warnSvcs.length,
+              slow: slowSvcs.length,
+              down: downSvcs.length,
             })}
           </div>
         </div>
 
         <div className="px-4 py-3.5 sm:px-6 sm:py-[18px]">
           <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--ink-secondary)]">
-            <span>{t("hero.statLatencyTitle")}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Activity size={13} className="text-[var(--amber)]" />
+              <span>{t("hero.statLatencyTitle")}</span>
+            </span>
             <span className="font-mono-num">P50</span>
           </div>
           <div className="font-mono-num flex items-baseline gap-1.5 text-[18px] font-medium tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[20.5px]">
@@ -255,7 +285,7 @@ export function HeroHorizon({
             <span className="font-sans text-[12px] font-normal text-[var(--ink-muted)]">ms</span>
           </div>
           <div className="tabular-nums mt-1 text-[11.5px] text-[var(--ink-muted)] sm:text-[12px]">
-            {t("hero.statLatencyDetail", { count: services.length })}
+            {t("hero.statLatencyDetail", { p95, count: services.length })}
           </div>
         </div>
       </div>

@@ -108,6 +108,37 @@ export function computeNodeQuota(node: VpsNode): ComputedQuota {
   };
 }
 
+export function formatTraffic(tb: number): string {
+  const safe = Math.max(0, tb);
+  if (safe >= 0.1) return `${safe.toFixed(2)} TB`;
+  const gb = safe * 1024;
+  if (gb >= 1) return `${gb.toFixed(1)} GB`;
+  const mb = gb * 1024;
+  if (mb >= 1) return `${mb.toFixed(0)} MB`;
+  return "0 MB";
+}
+
+export function formatQuotaLimit(tb: number): string {
+  const safe = Math.max(0, tb);
+  if (safe >= 1) return `${Number(safe.toFixed(1))} TB`;
+  return `${Math.round(safe * 1024)} GB`;
+}
+
+export function summarizeClusterSpecs(nodes: VpsNode[]): { vcpu: number; ramGb: number } {
+  let vcpu = 0;
+  let ramGb = 0;
+  for (const n of nodes) {
+    const cpuMatch = n.spec.match(/(\d+)\s*v?cpu/i);
+    const ramMatch = n.spec.match(/(\d+(?:\.\d+)?)\s*(GB|GiB|MB|MiB)/i);
+    if (cpuMatch) vcpu += Number(cpuMatch[1]);
+    if (ramMatch) {
+      const val = Number(ramMatch[1]);
+      ramGb += ramMatch[2].toLowerCase().startsWith("m") ? val / 1024 : val;
+    }
+  }
+  return { vcpu, ramGb: Math.round(ramGb) };
+}
+
 export function meterColor(val: number, fallback: string): string {
   if (val >= 88) return "var(--carmine)";
   if (val >= 74) return "var(--amber)";

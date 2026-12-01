@@ -1,9 +1,12 @@
-import { Plus, RefreshCw, Search } from "lucide-react";
+import { Lock, Plus, RefreshCw, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CreateServiceRequest, TimeRange, WebService } from "../../shared/types";
 import { RANGE_META } from "../utils/quota";
 import { FilterPillGroup } from "./FilterPillGroup";
+import { ServiceFavicon } from "./NodeEmblems";
+
+const CADENCE_SLOTS = 36;
 
 interface WebSectionProps {
   services: WebService[];
@@ -255,6 +258,8 @@ export function WebSection({
           filtered.map((s) => {
             const tlsWarn = s.tlsDays <= 21;
             const tlsText = s.proto === "TCP" ? t("web.mtlsValid") : `TLS ${s.tlsDays}d`;
+            const recentCadence = s.cadence.slice(-CADENCE_SLOTS);
+            const padCount = Math.max(0, CADENCE_SLOTS - recentCadence.length);
 
             return (
               <div
@@ -271,18 +276,8 @@ export function WebSection({
                 className="flex cursor-pointer flex-col gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3.5 transition-colors last:border-b-0 hover:bg-[var(--bg-surface-hover)] sm:px-5 lg:grid lg:grid-cols-[minmax(220px,1.4fr)_minmax(240px,1.8fr)_76px_84px_106px] lg:items-center lg:gap-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          s.status === "down"
-                            ? "var(--carmine)"
-                            : s.status === "warn"
-                              ? "var(--amber)"
-                              : "var(--jade)",
-                      }}
-                    />
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ServiceFavicon url={s.url} proto={s.proto} status={s.status} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate text-[14px] font-medium text-[var(--ink-primary)]">
@@ -302,34 +297,49 @@ export function WebSection({
                       probing ? "opacity-35" : ""
                     }`}
                     style={{
-                      color: s.status === "warn" ? "var(--amber)" : "var(--ink-primary)",
-                      fontWeight: s.status === "warn" ? 600 : 500,
+                      color:
+                        s.status === "down"
+                          ? "var(--carmine)"
+                          : s.status === "warn"
+                            ? "var(--amber)"
+                            : "var(--ink-primary)",
+                      fontWeight: s.status !== "ok" ? 600 : 500,
                     }}
                   >
                     {s.latency} ms
                   </div>
                 </div>
                 <div
-                  className="flex h-[26px] items-end gap-[2.5px] py-0.5"
+                  className="flex h-[26px] items-end gap-[3px] py-0.5"
                   onMouseLeave={() => setTooltip(null)}
                 >
-                  {s.cadence.map((slot, idx) => (
+                  {Array.from({ length: padCount }).map((_, padIdx) => (
                     <span
-                      key={idx}
-                      onMouseEnter={(e) => showSlotTooltip(s, idx, e.currentTarget)}
-                      className="min-w-[2.5px] flex-1 origin-bottom rounded-[2px] transition-transform duration-150 hover:scale-y-[1.18] hover:opacity-100"
-                      style={{
-                        height: `${slot.heightPct}%`,
-                        backgroundColor:
-                          slot.state === "down"
-                            ? "var(--carmine)"
-                            : slot.state === "warn"
-                              ? "var(--amber)"
-                              : "var(--jade)",
-                        opacity: slot.state === "ok" ? 0.82 : 0.94,
-                      }}
+                      key={`pad-${padIdx}`}
+                      aria-hidden="true"
+                      className="h-[38%] flex-1 rounded-full bg-[var(--bg-recessed)] opacity-65"
                     />
                   ))}
+                  {recentCadence.map((slot, idx) => {
+                    const origIdx = s.cadence.length - recentCadence.length + idx;
+                    return (
+                      <span
+                        key={origIdx}
+                        onMouseEnter={(e) => showSlotTooltip(s, origIdx, e.currentTarget)}
+                        className="flex-1 origin-bottom rounded-full transition-transform duration-150 hover:scale-y-[1.18] hover:opacity-100"
+                        style={{
+                          height: `${slot.heightPct}%`,
+                          backgroundColor:
+                            slot.state === "down"
+                              ? "var(--carmine)"
+                              : slot.state === "warn"
+                                ? "var(--amber)"
+                                : "var(--jade)",
+                          opacity: slot.state === "ok" ? 0.85 : 0.96,
+                        }}
+                      />
+                    );
+                  })}
                 </div>
                 <div className="flex items-center justify-between text-[11.5px] lg:hidden">
                   <span className="font-mono-num text-[var(--ink-secondary)]">
@@ -337,13 +347,14 @@ export function WebSection({
                     <strong className="text-[var(--ink-primary)]">{s.uptime.toFixed(2)}%</strong>
                   </span>
                   <span
-                    className={`font-mono-num inline-flex h-[22px] items-center rounded-[5px] px-2 text-[11px] ${
+                    className={`font-mono-num inline-flex h-[22px] items-center gap-1 rounded-[5px] px-2 text-[11px] ${
                       tlsWarn
                         ? "border border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                         : "bg-[var(--bg-recessed)] text-[var(--ink-secondary)]"
                     }`}
                   >
-                    {tlsText}
+                    <Lock size={10} />
+                    <span>{tlsText}</span>
                   </span>
                 </div>
                 <div className="font-mono-num hidden text-right text-[13px] font-medium text-[var(--ink-primary)] lg:block">
@@ -354,21 +365,27 @@ export function WebSection({
                     probing ? "opacity-35" : ""
                   }`}
                   style={{
-                    color: s.status === "warn" ? "var(--amber)" : "var(--ink-primary)",
-                    fontWeight: s.status === "warn" ? 600 : 400,
+                    color:
+                      s.status === "down"
+                        ? "var(--carmine)"
+                        : s.status === "warn"
+                          ? "var(--amber)"
+                          : "var(--ink-primary)",
+                    fontWeight: s.status !== "ok" ? 600 : 400,
                   }}
                 >
                   {s.latency} ms
                 </div>
                 <div className="hidden justify-end lg:flex">
                   <span
-                    className={`font-mono-num inline-flex h-6 items-center whitespace-nowrap rounded-[6px] px-2 text-[11px] ${
+                    className={`font-mono-num inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[6px] px-2 text-[11px] ${
                       tlsWarn
                         ? "border border-[var(--amber-border)] bg-[var(--amber-soft)] text-[var(--amber)]"
                         : "bg-[var(--bg-recessed)] text-[var(--ink-secondary)]"
                     }`}
                   >
-                    {tlsText}
+                    <Lock size={10} />
+                    <span>{tlsText}</span>
                   </span>
                 </div>
               </div>

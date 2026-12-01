@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BillingMode, VpsNode } from "../../shared/types";
-import { computeNodeQuota } from "../utils/quota";
+import { computeNodeQuota, formatQuotaLimit, formatTraffic } from "../utils/quota";
 import { FilterPillGroup } from "./FilterPillGroup";
+import { RegionBadge } from "./NodeEmblems";
 import { ModePill, QuotaBar } from "./QuotaBar";
 
 interface QuotaSectionProps {
@@ -97,9 +98,7 @@ export function QuotaSection({ nodes, onSelectNode }: QuotaSectionProps) {
               >
                 <div className="flex items-center justify-between gap-2 lg:justify-start">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="font-mono-num shrink-0 rounded bg-[var(--bg-recessed)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-                      {n.iata}
-                    </span>
+                    <RegionBadge iata={n.iata} location={n.location} size="sm" />
                     <div className="min-w-0">
                       <div className="truncate text-[13.5px] font-medium text-[var(--ink-primary)]">
                         {n.name}
@@ -126,7 +125,7 @@ export function QuotaSection({ nodes, onSelectNode }: QuotaSectionProps) {
                           : "font-medium text-[var(--ink-secondary)]"
                       }
                     >
-                      ↓ {t("quota.inbound")} {n.rxUsedTB.toFixed(2)} TB
+                      ↓ {t("quota.inbound")} {formatTraffic(n.rxUsedTB)}
                       {n.billingMode === "out" ? t("quota.exempt") : ""}
                     </span>
                     <span
@@ -136,7 +135,7 @@ export function QuotaSection({ nodes, onSelectNode }: QuotaSectionProps) {
                           : "font-medium text-[var(--ink-secondary)]"
                       }
                     >
-                      ↑ {t("quota.outbound")} {n.txUsedTB.toFixed(2)} TB
+                      ↑ {t("quota.outbound")} {formatTraffic(n.txUsedTB)}
                       {n.billingMode === "in" ? t("quota.exempt") : ""}
                     </span>
                   </div>
@@ -144,7 +143,7 @@ export function QuotaSection({ nodes, onSelectNode }: QuotaSectionProps) {
                 <div className="flex items-center justify-between gap-2 lg:block lg:text-right">
                   <div>
                     <div className="font-mono-num text-[13px] font-medium text-[var(--ink-primary)]">
-                      {q.counted.toFixed(2)} / {n.quotaLimitTB.toFixed(1)} TB
+                      {formatTraffic(q.counted)} / {formatQuotaLimit(n.quotaLimitTB)}
                     </div>
                     <div
                       className="font-mono-num text-[11.5px]"
