@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "landing-monitor",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  // Omit `database_id` to enable Cloudflare Automatic Provisioning
+  // when deploying via Cloudflare Workers Builds (GitHub integration).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "landing-db",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "APP_NAME": "Landing",
+    "DEMO_FALLBACK": "true"
+  }
+  // Configure secrets in Cloudflare Dashboard -> Worker -> Settings -> Variables and Secrets:
+  //   AGENT_TOKEN  (required for Rust landing-agent push authentication)
+  //   ADMIN_TOKEN  (optional, protects Web UI admin mutations & service management)
+}

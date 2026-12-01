@@ -1,0 +1,33 @@
+# Landing Rust Agent Configuration Example
+# Copy to /etc/landing-agent/config.toml (or pass via --config)
+
+endpoint = "https://landing-monitor.your-subdomain.workers.dev"
+token = "replace-with-your-AGENT_TOKEN"
+
+[node]
+id = "nrt-01"
+iata = "NRT"
+name = "Tokyo Core 01"
+summary = "4C 8G · Ubuntu 24.04 · 核心集群"
+region_group = "apac"   # "apac" or "euus"
+location = "日本 · 东京"
+ip = ""                 # Optional public IPv4/IPv6 label
+
+[telemetry]
+interval_secs = 20
+state_file = "/var/lib/landing-agent/state.json"
+
+[traffic]
+# Supported modes: "both" (RX+TX), "out" (TX only), "in" (RX only)
+billing_mode = "both"
+quota_limit_gb = 4096
+alert_threshold = 85
+reset_day = 1           # Monthly cycle reset day (1-28)
+include_nics = []       # Empty = auto-detect non-virtual NICs
+exclude_nics = ["lo", "docker0", "veth", "br-", "virbr", "tailscale", "wg"]
+
+# Optional multi-region Web probes executed from this VPS node:
+# [[probes]]
+# service_id = "svc-api"
+# url = "https://api.landing.app/v2/health"
+# expected_status = 200

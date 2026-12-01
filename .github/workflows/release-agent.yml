@@ -1,0 +1,163 @@
+name: Release Rust Agent
+
+on:
+  push:
+    tags:
+      - "agent-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-agent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      is_stable: ${{ steps.check.outputs.is_stable }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: check
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#agent-v}"
+          CARGO_VER="$(awk -F '"' '/^version = / { print $2; exit }' apps/agent/Cargo.toml)"
+
+          if [[ "$TAG" =~ ^agent-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            if [ "$VERSION" != "$CARGO_VER" ]; then
+              echo "::error::Tag ${TAG} does not match apps/agent/Cargo.toml version (${CARGO_VER})"
+              exit 1
+            fi
+            echo "is_stable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_stable=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "apps/agent -> target"
+
+      - run: cargo clippy --manifest-path apps/agent/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path apps/agent/Cargo.toml
+
+  build:
+    needs: [classify, check]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-zigbuild,zig
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "apps/agent -> target"
+          key: ${{ matrix.target }}
+
+      - name: Build static musl binary
+        run: |
+          cargo zigbuild --release \
+            --manifest-path apps/agent/Cargo.toml \
+            --target "${{ matrix.target }}"
+
+      - name: Package archive and checksum
+        shell: bash
+        run: |
+          mkdir -p dist/releases
+          BIN="apps/agent/target/${{ matrix.target }}/release/landing-agent"
+          ARCHIVE="landing-agent-${{ matrix.target }}.tar.gz"
+          tar -C "$(dirname "$BIN")" -czf "dist/releases/${ARCHIVE}" "$(basename "$BIN")"
+          (cd dist/releases && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          ls -lh dist/releases
+
+      - if: needs.classify.outputs.is_stable == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing-agent-${{ matrix.target }}
+          path: dist/releases/*
+          retention-days: 1
+
+  github-release:
+    needs: [classify, build]
+    if: needs.classify.outputs.is_stable == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: landing-agent-*
+          path: dist/releases
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/releases/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Landing Agent ${GITHUB_REF_NAME}" \
+            --generate-notes
+
+  publish-crate:
+    needs: [classify, build]
+    if: needs.classify.outputs.is_stable == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: crate-status
+        shell: bash
+        env:
+          VERSION: ${{ needs.classify.outputs.version }}
+        run: |
+          STATUS="$(curl -s -o /dev/null -w '%{http_code}' -A 'landing-agent-ci' "https://crates.io/api/v1/crates/landing-agent/${VERSION}")"
+          if [ "$STATUS" = "200" ]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "landing-agent ${VERSION} is already on crates.io; skipping publish."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.crate-status.outputs.already_published != 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.crate-status.outputs.already_published != 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - if: steps.crate-status.outputs.already_published != 'true'
+        id: crates-auth
+        uses: rust-lang/crates-io-auth-action@v1
+
+      - if: steps.crate-status.outputs.already_published != 'true'
+        name: Publish to crates.io (Trusted Publishing)
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-auth.outputs.token }}
+        run: cargo publish --manifest-path apps/agent/Cargo.toml

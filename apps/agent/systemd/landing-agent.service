@@ -1,0 +1,23 @@
+[Unit]
+Description=Landing Lightweight Telemetry Agent
+Documentation=https://github.com/your-org/landing
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/landing-agent --config /etc/landing-agent/config.toml
+Restart=always
+RestartSec=5
+User=nobody
+Group=nogroup
+StateDirectory=landing-agent
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/landing-agent
+PrivateTmp=true
+MemoryMax=32M
+
+[Install]
+WantedBy=multi-user.target

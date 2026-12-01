@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  /* Porcelain Slate (Light) */
+  --bg-canvas: #F5F6F8;
+  --bg-ambience: radial-gradient(ellipse 85% 48% at 50% -12%, rgba(37, 88, 217, 0.042), transparent 72%);
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #FAFBFC;
+  --bg-recessed: #ECEFF4;
+  --bg-nav: rgba(245, 246, 248, 0.86);
+  --bg-tooltip: #11161D;
+  --text-tooltip: #F4F6F9;
+
+  --border-hairline: #E6E9EF;
+  --border-subtle: #EDF0F5;
+  --border-strong: #CDD4E0;
+
+  --ink-primary: #0E1318;
+  --ink-secondary: #535D6D;
+  --ink-muted: #8690A2;
+
+  --jade: #0C8E64;
+  --jade-soft: #E8F6F1;
+  --jade-border: #BCE4D5;
+
+  --amber: #BD7012;
+  --amber-soft: #FDF4E6;
+  --amber-border: #F0D5A8;
+
+  --carmine: #C43B38;
+  --carmine-soft: #FCECEB;
+  --carmine-border: #F2BEBC;
+
+  --cobalt: #2558D9;
+  --cobalt-soft: #EDF2FD;
+  --cobalt-border: #C4D6FA;
+
+  --violet: #6D5CE6;
+  --violet-soft: #F1EFFD;
+  --violet-border: #D5CEFA;
+
+  --shadow-card: 0 1px 2px rgba(14, 19, 24, 0.03), 0 8px 24px -14px rgba(14, 19, 24, 0.06);
+  --shadow-card-hover: 0 2px 6px rgba(14, 19, 24, 0.045), 0 14px 32px -14px rgba(14, 19, 24, 0.10);
+  --shadow-drawer: -12px 0 40px -12px rgba(14, 19, 24, 0.14);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0C0E12;
+  --bg-ambience: radial-gradient(ellipse 85% 48% at 50% -12%, rgba(79, 131, 245, 0.075), transparent 72%);
+  --bg-surface: #13161C;
+  --bg-surface-hover: #181C24;
+  --bg-recessed: #1D222C;
+  --bg-nav: rgba(12, 14, 18, 0.88);
+  --bg-tooltip: #F0F2F6;
+  --text-tooltip: #0E1318;
+
+  --border-hairline: #212632;
+  --border-subtle: #1A1F29;
+  --border-strong: #343C4E;
+
+  --ink-primary: #EFF2F7;
+  --ink-secondary: #929BA9;
+  --ink-muted: #5F6879;
+
+  --jade: #24B784;
+  --jade-soft: rgba(36, 183, 132, 0.12);
+  --jade-border: rgba(36, 183, 132, 0.28);
+
+  --amber: #E19635;
+  --amber-soft: rgba(225, 150, 53, 0.13);
+  --amber-border: rgba(225, 150, 53, 0.30);
+
+  --carmine: #E35C59;
+  --carmine-soft: rgba(227, 92, 89, 0.14);
+  --carmine-border: rgba(227, 92, 89, 0.32);
+
+  --cobalt: #5285F6;
+  --cobalt-soft: rgba(82, 133, 246, 0.14);
+  --cobalt-border: rgba(82, 133, 246, 0.30);
+
+  --violet: #9082F8;
+  --violet-soft: rgba(144, 130, 248, 0.14);
+  --violet-border: rgba(144, 130, 248, 0.30);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px -16px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.36), 0 16px 36px -14px rgba(0, 0, 0, 0.6);
+  --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.55);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-ambience);
+  background-attachment: fixed;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+
+.surface-card-interactive {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.surface-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+@keyframes softPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.36;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  background: var(--jade);
+  opacity: 0.28;
+  animation: softPulse 2.4s ease-out infinite;
+}
+
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
