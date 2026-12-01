@@ -371,6 +371,7 @@ export async function getTelemetrySnapshot(
   const nowDate = new Date(now);
 
   try {
+    await ensureSchema(d1);
     const [nodeRows, serviceRows, signalRows] = await Promise.all([
       orm.select().from(nodes).orderBy(asc(nodes.id)),
       orm
