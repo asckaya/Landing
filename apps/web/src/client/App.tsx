@@ -9,6 +9,7 @@ import type {
   TimeRange,
 } from "../shared/types";
 import {
+  clearSignals,
   createWebService,
   deleteVpsNode,
   deleteWebService,
@@ -270,10 +271,23 @@ export function App() {
     onError: () => showToast(t("toast.deleteFailed")),
   });
 
+  const clearSignalsMutation = useMutation({
+    mutationFn: async () => {
+      await clearSignals(adminToken);
+      await queryClient.invalidateQueries({ queryKey: TELEMETRY_QUERY_KEY });
+    },
+    onSuccess: () => showToast(t("toast.signalsCleared")),
+    onError: () => showToast(t("toast.clearFailed")),
+  });
+
   const handleCopy = useCallback(
     (text: string, label: string) => {
       navigator.clipboard?.writeText(text).catch(() => {});
-      showToast(t("toast.copied", { label, text }));
+      if (text.includes("\n") || text.length > 56) {
+        showToast(t("toast.copiedShort", { label }));
+      } else {
+        showToast(t("toast.copied", { label, text }));
+      }
     },
     [showToast, t],
   );
@@ -332,7 +346,9 @@ export function App() {
             {(view === "overview" || view === "vps") && (
               <VpsSection
                 nodes={snapshot.nodes}
+                isAdmin={adminUnlocked}
                 onSelectNode={(id) => setDrawer({ type: "vps", id })}
+                onCopy={handleCopy}
               />
             )}
 
@@ -362,7 +378,10 @@ export function App() {
               <SignalsSection
                 signals={snapshot.signals}
                 expanded={view === "signals"}
+                isAdmin={adminUnlocked}
+                clearing={clearSignalsMutation.isPending}
                 onExpandAll={() => handleViewChange("signals")}
+                onClearSignals={() => clearSignalsMutation.mutate()}
                 onOpenTarget={(type, id) => setDrawer({ type, id })}
               />
             )}

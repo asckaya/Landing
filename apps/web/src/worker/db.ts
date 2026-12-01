@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type {
   AgentIngestPayload,
@@ -221,14 +221,26 @@ export async function upsertWebService(
 
 export async function deleteWebService(d1: D1Database, serviceId: string): Promise<boolean> {
   const orm = createDb(d1);
-  const res = await orm.delete(webServices).where(eq(webServices.id, serviceId));
+  const [res] = await Promise.all([
+    orm.delete(webServices).where(eq(webServices.id, serviceId)),
+    orm.delete(signals).where(and(eq(signals.targetType, "web"), eq(signals.targetId, serviceId))),
+  ]);
   return (res.meta.changes ?? 0) > 0;
 }
 
 export async function deleteVpsNode(d1: D1Database, nodeId: string): Promise<boolean> {
   const orm = createDb(d1);
-  const res = await orm.delete(nodes).where(eq(nodes.id, nodeId));
+  const [res] = await Promise.all([
+    orm.delete(nodes).where(eq(nodes.id, nodeId)),
+    orm.delete(signals).where(and(eq(signals.targetType, "vps"), eq(signals.targetId, nodeId))),
+  ]);
   return (res.meta.changes ?? 0) > 0;
+}
+
+export async function clearSignals(d1: D1Database): Promise<number> {
+  const orm = createDb(d1);
+  const res = await orm.delete(signals);
+  return res.meta.changes ?? 0;
 }
 
 export async function ingestAgentPayload(
@@ -487,17 +499,23 @@ export async function getTelemetrySnapshot(
       };
     });
 
-    const signalEvents: SignalEvent[] = signalRows.map((s) => ({
-      id: s.id,
-      time: formatSignalTime(s.ts),
-      ts: s.ts,
-      level: s.level,
-      title: s.title,
-      detail: s.detail,
-      targetType: s.targetType,
-      targetId: s.targetId,
-      targetLabel: s.targetLabel,
-    }));
+    const activeNodeIds = new Set(vpsNodes.map((n) => n.id));
+    const activeServiceIds = new Set(services.map((s) => s.id));
+    const signalEvents: SignalEvent[] = signalRows
+      .filter((s) =>
+        s.targetType === "web" ? activeServiceIds.has(s.targetId) : activeNodeIds.has(s.targetId),
+      )
+      .map((s) => ({
+        id: s.id,
+        time: formatSignalTime(s.ts),
+        ts: s.ts,
+        level: s.level,
+        title: s.title,
+        detail: s.detail,
+        targetType: s.targetType,
+        targetId: s.targetId,
+        targetLabel: s.targetLabel,
+      }));
 
     const avgCpu =
       vpsNodes.length > 0 ? vpsNodes.reduce((sum, n) => sum + n.cpu, 0) / vpsNodes.length : 0;

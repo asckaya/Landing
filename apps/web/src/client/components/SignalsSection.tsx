@@ -1,21 +1,45 @@
+import { Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SignalEvent } from "../../shared/types";
 
 interface SignalsSectionProps {
   signals: SignalEvent[];
   expanded: boolean;
+  isAdmin: boolean;
+  clearing: boolean;
   onExpandAll: () => void;
+  onClearSignals: () => void;
   onOpenTarget: (type: "vps" | "web", id: string) => void;
 }
 
 export function SignalsSection({
   signals,
   expanded,
+  isAdmin,
+  clearing,
   onExpandAll,
+  onClearSignals,
   onOpenTarget,
 }: SignalsSectionProps) {
   const { t } = useTranslation();
+  const [confirmClear, setConfirmClear] = useState(false);
   const list = expanded ? signals : signals.slice(0, 4);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
+  const handleClearClick = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
+    onClearSignals();
+  };
 
   return (
     <section aria-label={t("signals.aria")} className="flex flex-col gap-4">
@@ -29,15 +53,32 @@ export function SignalsSection({
           </span>
         </div>
 
-        {!expanded && (
-          <button
-            type="button"
-            onClick={onExpandAll}
-            className="h-7 rounded-full px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-primary)]"
-          >
-            {t("signals.viewAll")}
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {isAdmin && signals.length > 0 && (
+            <button
+              type="button"
+              disabled={clearing}
+              onClick={handleClearClick}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors disabled:opacity-60 ${
+                confirmClear
+                  ? "bg-[var(--carmine)] text-white"
+                  : "text-[var(--ink-secondary)] hover:bg-[var(--bg-recessed)] hover:text-[var(--carmine)]"
+              }`}
+            >
+              <Trash2 size={12.5} />
+              <span>{confirmClear ? t("signals.confirmClearBtn") : t("signals.clearBtn")}</span>
+            </button>
+          )}
+          {!expanded && (
+            <button
+              type="button"
+              onClick={onExpandAll}
+              className="h-7 rounded-full px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-recessed)] hover:text-[var(--ink-primary)]"
+            >
+              {t("signals.viewAll")}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="surface-card rounded-[14px] px-4 py-1.5 sm:px-5">

@@ -1,20 +1,83 @@
-import { useState } from "react";
+import { Check, Copy, Eye, EyeOff, Plus, Server, Terminal } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { VpsNode } from "../../shared/types";
+import type { BillingMode, VpsNode } from "../../shared/types";
 import { cn } from "../utils/cn";
 import { computeNodeQuota, computeSparkPoints, meterColor } from "../utils/quota";
 import { FilterPillGroup } from "./FilterPillGroup";
 import { ModePill, QuotaBar } from "./QuotaBar";
 
-interface VpsSectionProps {
-  nodes: VpsNode[];
-  onSelectNode: (id: string) => void;
+const INSTALL_SCRIPT_URL =
+  "https://raw.githubusercontent.com/asckaya/Landing/main/scripts/install-agent.sh";
+
+function shellQuote(val: string): string {
+  return `'${val.replace(/'/g, `'\\''`)}'`;
 }
 
-export function VpsSection({ nodes, onSelectNode }: VpsSectionProps) {
+interface VpsSectionProps {
+  nodes: VpsNode[];
+  isAdmin: boolean;
+  onSelectNode: (id: string) => void;
+  onCopy: (text: string, label: string) => void;
+}
+
+export function VpsSection({ nodes, isAdmin, onSelectNode, onCopy }: VpsSectionProps) {
   const { t } = useTranslation();
   const [region, setRegion] = useState<"all" | "apac" | "euus">("all");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [showConnect, setShowConnect] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showToken, setShowToken] = useState(false);
+
+  const [nodeId, setNodeId] = useState("");
+  const [nodeName, setNodeName] = useState("");
+  const [iata, setIata] = useState("NRT");
+  const [location, setLocation] = useState("Japan · Tokyo");
+  const [regionGroup, setRegionGroup] = useState<"apac" | "euus">("apac");
+  const [billingMode, setBillingMode] = useState<BillingMode>("both");
+  const [quotaGb, setQuotaGb] = useState("2048");
+  const [resetDay, setResetDay] = useState("1");
+  const [alertThreshold, setAlertThreshold] = useState("85");
+  const [agentToken, setAgentToken] = useState("");
+
+  const installCommand = useMemo(() => {
+    const endpoint =
+      typeof window !== "undefined" ? window.location.origin : "https://your-worker.workers.dev";
+    const flags: string[] = [
+      `--endpoint ${shellQuote(endpoint)}`,
+      `--token ${shellQuote(agentToken.trim() || "<YOUR_AGENT_TOKEN>")}`,
+    ];
+    if (nodeId.trim()) flags.push(`--id ${shellQuote(nodeId.trim())}`);
+    if (nodeName.trim()) flags.push(`--name ${shellQuote(nodeName.trim())}`);
+    if (iata.trim()) flags.push(`--iata ${shellQuote(iata.trim().toUpperCase().slice(0, 3))}`);
+    if (location.trim()) flags.push(`--location ${shellQuote(location.trim())}`);
+    flags.push(`--region-group ${shellQuote(regionGroup)}`);
+    flags.push(`--billing-mode ${shellQuote(billingMode)}`);
+    const quotaNum = Math.max(1, Math.round(Number(quotaGb) || 2048));
+    const resetNum = Math.max(1, Math.min(28, Math.round(Number(resetDay) || 1)));
+    const alertNum = Math.max(50, Math.min(99, Math.round(Number(alertThreshold) || 85)));
+    flags.push(`--quota-gb ${quotaNum}`);
+    flags.push(`--reset-day ${resetNum}`);
+    flags.push(`--alert-threshold ${alertNum}`);
+    return `curl -fsSL ${INSTALL_SCRIPT_URL} | sudo bash -s -- \\\n  ${flags.join(" \\\n  ")}`;
+  }, [
+    agentToken,
+    nodeId,
+    nodeName,
+    iata,
+    location,
+    regionGroup,
+    billingMode,
+    quotaGb,
+    resetDay,
+    alertThreshold,
+  ]);
+
+  const handleCopyCommand = () => {
+    onCopy(installCommand, t("vps.copyCmdToastLabel"));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
 
   const regionOptions = [
     { value: "all", label: t("vps.regions.all") },
@@ -70,10 +133,214 @@ export function VpsSection({ nodes, onSelectNode }: VpsSectionProps) {
               </button>
             ))}
           </div>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowConnect((prev) => !prev)}
+              className="inline-flex h-[30px] shrink-0 items-center gap-1 rounded-[8px] bg-[var(--cobalt)] px-2.5 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+            >
+              <Plus size={13.5} />
+              <span>{t("vps.connectBtn")}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {layout === "grid" ? (
+      {isAdmin && showConnect && (
+        <div className="surface-card flex flex-col gap-3.5 rounded-[14px] p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                <Terminal size={14} className="text-[var(--cobalt)]" />
+                <span>{t("vps.connectTitle")}</span>
+              </div>
+              <p className="mt-1 text-[12px] text-[var(--ink-secondary)]">{t("vps.connectDesc")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowConnect(false)}
+              className="h-7 rounded-[7px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              {t("web.cancelBtn")}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldId")}</span>
+              <input
+                type="text"
+                value={nodeId}
+                onChange={(e) => setNodeId(e.target.value)}
+                placeholder={t("vps.fieldIdPlaceholder")}
+                className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldName")}</span>
+              <input
+                type="text"
+                value={nodeName}
+                onChange={(e) => setNodeName(e.target.value)}
+                placeholder={t("vps.fieldNamePlaceholder")}
+                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldIata")}</span>
+              <input
+                type="text"
+                maxLength={3}
+                value={iata}
+                onChange={(e) => setIata(e.target.value.toUpperCase())}
+                placeholder="NRT"
+                className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] uppercase text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldLocation")}</span>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder={t("vps.fieldLocationPlaceholder")}
+                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldRegion")}</span>
+              <select
+                value={regionGroup}
+                onChange={(e) => setRegionGroup(e.target.value === "euus" ? "euus" : "apac")}
+                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+              >
+                <option value="apac">{t("vps.regions.apac")}</option>
+                <option value="euus">{t("vps.regions.euus")}</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span>{t("vps.fieldBillingMode")}</span>
+              <select
+                value={billingMode}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setBillingMode(v === "out" || v === "in" ? v : "both");
+                }}
+                className="h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+              >
+                <option value="both">{t("billing.both.label")}</option>
+                <option value="out">{t("billing.out.label")}</option>
+                <option value="in">{t("billing.in.label")}</option>
+              </select>
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                <span className="truncate">{t("vps.fieldQuotaGb")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={quotaGb}
+                  onChange={(e) => setQuotaGb(e.target.value)}
+                  className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                <span className="truncate">{t("vps.fieldResetDay")}</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={resetDay}
+                  onChange={(e) => setResetDay(e.target.value)}
+                  className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                <span className="truncate">{t("vps.fieldAlertThreshold")}</span>
+                <input
+                  type="number"
+                  min={50}
+                  max={99}
+                  value={alertThreshold}
+                  onChange={(e) => setAlertThreshold(e.target.value)}
+                  className="font-mono-num h-9 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] px-2.5 text-[12.5px] text-[var(--ink-primary)] focus:border-[var(--cobalt)] focus:outline-none"
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+              <span className="truncate">{t("vps.fieldAgentToken")}</span>
+              <div className="relative flex items-center">
+                <input
+                  type={showToken ? "text" : "password"}
+                  value={agentToken}
+                  onChange={(e) => setAgentToken(e.target.value)}
+                  placeholder={t("vps.fieldAgentTokenPlaceholder")}
+                  autoComplete="off"
+                  className="font-mono-num h-9 w-full rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface-hover)] pr-8 pl-3 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowToken((prev) => !prev)}
+                  className="absolute right-2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                  aria-label="Toggle token visibility"
+                >
+                  {showToken ? <EyeOff size={13.5} /> : <Eye size={13.5} />}
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                {t("vps.installCmdLabel")}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyCommand}
+                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-[var(--cobalt)] px-2.5 text-[11.5px] font-medium text-white transition-opacity hover:opacity-90"
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                <span>{copied ? t("vps.copiedCmd") : t("vps.copyCmd")}</span>
+              </button>
+            </div>
+            <pre className="font-mono-num overflow-x-auto rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] p-3 text-[11.5px] leading-[1.6] text-[var(--ink-primary)]">
+              <code>{installCommand}</code>
+            </pre>
+            <div className="text-[11.5px] text-[var(--ink-muted)]">{t("vps.connectHint")}</div>
+          </div>
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="surface-card flex flex-col items-center justify-center gap-2.5 rounded-[14px] px-5 py-10 text-center">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--ink-muted)]">
+            <Server size={16} />
+          </div>
+          <div className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+            {nodes.length === 0 ? t("vps.emptyTitle") : t("vps.emptyFiltered")}
+          </div>
+          {nodes.length === 0 && (
+            <>
+              <div className="max-w-md text-[12px] text-[var(--ink-muted)]">
+                {isAdmin ? t("vps.emptyHintAdmin") : t("vps.emptyHintGuest")}
+              </div>
+              {isAdmin && !showConnect && (
+                <button
+                  type="button"
+                  onClick={() => setShowConnect(true)}
+                  className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[var(--cobalt)] px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  <Plus size={13.5} />
+                  <span>{t("vps.emptyConnectCta")}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      ) : layout === "grid" ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((n) => {
             const q = computeNodeQuota(n);

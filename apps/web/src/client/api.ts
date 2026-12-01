@@ -84,3 +84,14 @@ export async function triggerEdgeProbes(token?: string): Promise<{ probed: numbe
   }
   return (await res.json()) as { probed: number };
 }
+
+export async function clearSignals(token?: string): Promise<{ cleared: number }> {
+  const res = await fetch("/api/signals", {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    throw new Error(`Clear signals failed (${res.status})`);
+  }
+  return (await res.json()) as { cleared: number };
+}

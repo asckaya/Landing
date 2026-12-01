@@ -9,6 +9,7 @@ import {
 } from "../shared/schemas";
 import { extractBearerToken, verifySecretToken } from "./auth";
 import {
+  clearSignals,
   deleteVpsNode,
   deleteWebService,
   ensureSchema,
@@ -141,6 +142,12 @@ app.post("/api/services/probe", requireSecret("ADMIN_TOKEN"), async (c) => {
   await ensureSchema(c.env.DB);
   const outcomes = await runEdgeProbes(c.env.DB);
   return c.json({ ok: true, probed: outcomes.length, outcomes });
+});
+
+app.delete("/api/signals", requireSecret("ADMIN_TOKEN"), async (c) => {
+  await ensureSchema(c.env.DB);
+  const cleared = await clearSignals(c.env.DB);
+  return c.json({ ok: true, cleared });
 });
 
 export default {
