@@ -35,7 +35,11 @@ pub struct TuiArgs {
 }
 
 #[derive(Debug, Clone, Parser)]
-#[command(name = "landing-agent", version, about = "Landing lightweight VPS telemetry agent")]
+#[command(
+    name = "landing-agent",
+    version,
+    about = "Landing lightweight VPS telemetry agent"
+)]
 pub struct CliArgs {
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -227,11 +231,7 @@ impl AgentConfig {
             .clone()
             .or(file_cfg.node.id)
             .unwrap_or_else(|| hostname.clone());
-        let node_name = args
-            .name
-            .clone()
-            .or(file_cfg.node.name)
-            .unwrap_or(hostname);
+        let node_name = args.name.clone().or(file_cfg.node.name).unwrap_or(hostname);
         let iata = file_cfg
             .node
             .iata
@@ -263,9 +263,7 @@ impl AgentConfig {
                 .unwrap_or(file_cfg.telemetry.interval_secs)
                 .max(2),
             state_file: file_cfg.telemetry.state_file,
-            billing_mode: args
-                .billing_mode
-                .unwrap_or(file_cfg.traffic.billing_mode),
+            billing_mode: args.billing_mode.unwrap_or(file_cfg.traffic.billing_mode),
             quota_limit_gb: args
                 .quota_limit_gb
                 .unwrap_or(file_cfg.traffic.quota_limit_gb)

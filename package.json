@@ -5,6 +5,7 @@
     "apps/web"
   ],
   "scripts": {
+    "prepare": "if [ -z \"$CI\" ] && [ -d .git ]; then lefthook install; fi",
     "dev": "bun --cwd apps/web dev",
     "build": "bun --cwd apps/web build",
     "preview": "bun --cwd apps/web preview",
@@ -14,17 +15,21 @@
     "deploy:dry-run": "bun --cwd apps/web deploy:dry-run",
     "typecheck": "bun --cwd apps/web typecheck",
     "lint": "bun --cwd apps/web lint",
-    "format": "bun --cwd apps/web format",
+    "format": "bun --cwd apps/web format && cargo fmt --manifest-path apps/agent/Cargo.toml --all",
     "knip": "bun --cwd apps/web knip",
-    "check": "bun run typecheck && bun run lint && bun run knip && bun run agent:clippy && bun run agent:test",
+    "check": "bun run typecheck && bun run lint && bun run knip && bun run agent:fmt && bun run agent:clippy && bun run agent:test",
     "cf-typegen": "bun --cwd apps/web cf-typegen",
     "db:migrate:local": "bun --cwd apps/web db:migrate:local",
     "db:migrate:remote": "bun --cwd apps/web db:migrate:remote",
+    "agent:fmt": "cargo fmt --manifest-path apps/agent/Cargo.toml --all -- --check",
     "agent:check": "cargo check --manifest-path apps/agent/Cargo.toml",
     "agent:test": "cargo test --manifest-path apps/agent/Cargo.toml",
     "agent:clippy": "cargo clippy --manifest-path apps/agent/Cargo.toml --all-targets -- -D warnings",
     "agent:build": "cargo build --release --manifest-path apps/agent/Cargo.toml",
     "agent:package": "cargo package --manifest-path apps/agent/Cargo.toml --allow-dirty",
     "agent:release": "bash scripts/build-agent-release.sh"
+  },
+  "devDependencies": {
+    "lefthook": "^2.2.4"
   }
 }

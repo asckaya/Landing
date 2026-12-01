@@ -49,12 +49,9 @@ impl AgentRuntime {
 
         let host = self.collector.sample_host();
         let (raw_rx, raw_tx) = self.collector.read_network_totals();
-        let sample = self.traffic.record_sample(
-            Utc::now().date_naive(),
-            self.cfg.reset_day,
-            raw_rx,
-            raw_tx,
-        );
+        let sample =
+            self.traffic
+                .record_sample(Utc::now().date_naive(), self.cfg.reset_day, raw_rx, raw_tx);
 
         if persist_state && let Err(err) = self.traffic.save_atomic(&self.cfg.state_file) {
             warn!(error = %err, "failed to persist traffic state file");
@@ -109,12 +106,9 @@ impl AgentRuntime {
 
         let host = self.collector.sample_host();
         let (raw_rx, raw_tx) = self.collector.read_network_totals();
-        let sample = self.traffic.record_sample(
-            Utc::now().date_naive(),
-            self.cfg.reset_day,
-            raw_rx,
-            raw_tx,
-        );
+        let sample =
+            self.traffic
+                .record_sample(Utc::now().date_naive(), self.cfg.reset_day, raw_rx, raw_tx);
 
         let rx_mbps = round_2(sample.rx_delta_bytes as f64 / elapsed_secs / 1_048_576.0);
         let tx_mbps = round_2(sample.tx_delta_bytes as f64 / elapsed_secs / 1_048_576.0);

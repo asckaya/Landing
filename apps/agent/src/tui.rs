@@ -303,9 +303,7 @@ fn render_top_bar(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::raw(" "),
         Span::styled(
             &s.node_name,
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
         Span::raw(" "),
         Span::styled(
@@ -323,11 +321,9 @@ fn render_top_bar(frame: &mut Frame, area: Rect, state: &TuiState) {
     let right_os = format!("{} · {} ", s.host.os, s.host.arch);
     let right_up = format!("up {} ", format_uptime(s.host.uptime_sec));
     let right_clock = format!("{} ", s.sampled_at.format("%H:%M:%S"));
-    let right_width = (right_os.chars().count()
-        + 2
-        + right_up.chars().count()
-        + 2
-        + right_clock.chars().count()) as u16;
+    let right_width =
+        (right_os.chars().count() + 2 + right_up.chars().count() + 2 + right_clock.chars().count())
+            as u16;
 
     let right = Line::from(vec![
         Span::styled(right_os, Style::default().fg(INK_MUTED)),
@@ -336,9 +332,7 @@ fn render_top_bar(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled("│ ", Style::default().fg(BORDER_DIM)),
         Span::styled(
             right_clock,
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
     ])
     .alignment(Alignment::Right);
@@ -359,9 +353,7 @@ fn render_cpu_panel(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled(" ¹", Style::default().fg(ACCENT_COBALT)),
         Span::styled(
             "cpu ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
         Span::styled("─ ", Style::default().fg(BORDER_DIM)),
         Span::styled(
@@ -461,9 +453,7 @@ fn render_cpu_cores(frame: &mut Frame, area: Rect, host: &HostMetrics) {
     let bar_w = (area.width as usize).saturating_sub(15).clamp(6, 30);
     let mut total_spans = vec![Span::styled(
         " Total ",
-        Style::default()
-            .fg(INK_BRIGHT)
-            .add_modifier(Modifier::BOLD),
+        Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
     )];
     total_spans.extend(gradient_meter(
         f64::from(host.cpu_pct),
@@ -576,9 +566,7 @@ fn render_mem_disks(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled(" ²", Style::default().fg(ACCENT_VIOLET)),
         Span::styled(
             "mem & disks ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
     ]);
     let title_right = Line::from(vec![
@@ -609,9 +597,7 @@ fn render_mem_disks(frame: &mut Frame, area: Rect, state: &TuiState) {
     lines.push(Line::from(vec![
         Span::styled(
             " RAM   ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
             format!("{} used", format_bytes(host.mem_used_bytes)),
@@ -717,9 +703,7 @@ fn render_network_panel(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled(" ³", Style::default().fg(ACCENT_JADE)),
         Span::styled(
             "net ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
         Span::styled("─ ", Style::default().fg(BORDER_DIM)),
         Span::styled(
@@ -817,10 +801,14 @@ fn render_nic_compact_table(frame: &mut Frame, area: Rect, state: &TuiState) {
         .map(|nic| {
             Row::new([
                 Cell::from(format!(" {}", nic.name)).style(Style::default().fg(INK_BRIGHT)),
-                Cell::from(Line::from(format!("{:.2} MB/s", nic.rx_mbps)).alignment(Alignment::Right))
-                    .style(Style::default().fg(ACCENT_JADE)),
-                Cell::from(Line::from(format!("{:.2} MB/s", nic.tx_mbps)).alignment(Alignment::Right))
-                    .style(Style::default().fg(ACCENT_VIOLET)),
+                Cell::from(
+                    Line::from(format!("{:.2} MB/s", nic.rx_mbps)).alignment(Alignment::Right),
+                )
+                .style(Style::default().fg(ACCENT_JADE)),
+                Cell::from(
+                    Line::from(format!("{:.2} MB/s", nic.tx_mbps)).alignment(Alignment::Right),
+                )
+                .style(Style::default().fg(ACCENT_VIOLET)),
                 Cell::from(Line::from(format_bytes(nic.rx_total)).alignment(Alignment::Right))
                     .style(Style::default().fg(INK_NORMAL)),
                 Cell::from(
@@ -878,9 +866,7 @@ fn render_quota_panel(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled(" ⁴", Style::default().fg(ACCENT_AMBER)),
         Span::styled(
             "quota ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
         Span::styled("─ ", Style::default().fg(BORDER_DIM)),
         Span::styled(
@@ -1015,9 +1001,7 @@ fn render_probes_panel(frame: &mut Frame, area: Rect, state: &TuiState) {
         Span::styled(" ⁵", Style::default().fg(ACCENT_CYAN)),
         Span::styled(
             "probes ",
-            Style::default()
-                .fg(INK_BRIGHT)
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(INK_BRIGHT).add_modifier(Modifier::BOLD),
         ),
     ]);
     let title_right = Line::from(vec![Span::styled(
@@ -1203,7 +1187,10 @@ fn gradient_meter(
     for i in 0..width {
         if i < filled {
             let t = i as f64 / width.saturating_sub(1).max(1) as f64;
-            spans.push(Span::styled("━", Style::default().fg(lerp_3(low, mid, high, t))));
+            spans.push(Span::styled(
+                "━",
+                Style::default().fg(lerp_3(low, mid, high, t)),
+            ));
         } else {
             spans.push(Span::styled("─", Style::default().fg(TRACK_EMPTY)));
         }
@@ -1238,7 +1225,10 @@ fn quota_segmented_bar(
             } else {
                 0
             };
-            (rx_part.min(total_cells), total_cells.saturating_sub(rx_part))
+            (
+                rx_part.min(total_cells),
+                total_cells.saturating_sub(rx_part),
+            )
         }
         BillingMode::Out => (0, ((total_pct / 100.0) * width as f64).round() as usize),
         BillingMode::In => (((total_pct / 100.0) * width as f64).round() as usize, 0),

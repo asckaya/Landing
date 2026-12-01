@@ -45,7 +45,7 @@ Options:
   --quota-gb <number>        Monthly traffic quota in GB (default: 2048)
   --reset-day <1-28>         Monthly billing reset day (default: 1)
   --alert-threshold <50-99>  Warning threshold percentage (default: 85)
-  --interval <secs>          Reporting interval in seconds (default: 5)
+  --interval <secs>          Reporting interval in seconds (default: 20)
   --force-config             Overwrite existing /etc/landing-agent/config.toml
   --uninstall                Stop service and remove binary/unit (keeps state unless removed manually)
 EOF

@@ -15,7 +15,11 @@ Monorepo with two independent runtimes:
 - **`scripts/`**:
   - `install-agent.sh`: Linux VPS one-line installer (`amd64` / `arm64`, SHA-256 verification, hardened `systemd` unit, `--uninstall`).
   - `build-agent-release.sh`: Local / cross static musl packager (`--native`, `--publish`).
-- **`.github/workflows/release-agent.yml`**: Tag-driven Rust Agent build & release workflow.
+- **`.github/` & `lefthook.yml`**:
+  - `.github/workflows/ci.yml`: Push/PR CI checks (Web `tsc` / `biome` / `knip` / `vite build`, Agent `rustfmt` / `clippy` / `test`, shell script lint).
+  - `.github/workflows/release-agent.yml`: Tag-driven Rust Agent static musl (`cross-rs`) build & release workflow.
+  - `.github/dependabot.yml`: Weekly grouped updates for GitHub Actions, Bun, and Cargo.
+  - `lefthook.yml`: Parallel Git `pre-commit` (Biome, `rustfmt`, `bash -n`) and `pre-push` (`tsc`, `knip`, `clippy`, `cargo test`) hooks.
 
 ## Deployment Boundaries (Do Not Violate)
 

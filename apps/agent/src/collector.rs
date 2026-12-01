@@ -53,8 +53,8 @@ impl TelemetryCollector {
         sys.refresh_cpu_usage();
         let disks =
             Disks::new_with_refreshed_list().context("failed to initialize sysinfo Disks")?;
-        let networks = Networks::new_with_refreshed_list()
-            .context("failed to initialize sysinfo Networks")?;
+        let networks =
+            Networks::new_with_refreshed_list().context("failed to initialize sysinfo Networks")?;
 
         Ok(Self {
             sys,

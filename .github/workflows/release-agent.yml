@@ -19,7 +19,7 @@ jobs:
       is_stable: ${{ steps.check.outputs.is_stable }}
       version: ${{ steps.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - id: check
         shell: bash
@@ -42,16 +42,17 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: "apps/agent -> target"
 
+      - run: cargo fmt --manifest-path apps/agent/Cargo.toml --all -- --check
       - run: cargo clippy --manifest-path apps/agent/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path apps/agent/Cargo.toml
 
@@ -64,16 +65,14 @@ jobs:
         target:
           - x86_64-unknown-linux-musl
           - aarch64-unknown-linux-musl
+    container:
+      image: docker://ghcr.io/cross-rs/${{ matrix.target }}:edge
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-zigbuild,zig
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -82,7 +81,7 @@ jobs:
 
       - name: Build static musl binary
         run: |
-          cargo zigbuild --release \
+          cargo build --release --locked \
             --manifest-path apps/agent/Cargo.toml \
             --target "${{ matrix.target }}"
 
@@ -97,7 +96,7 @@ jobs:
           ls -lh dist/releases
 
       - if: needs.classify.outputs.is_stable == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: landing-agent-${{ matrix.target }}
           path: dist/releases/*
@@ -110,7 +109,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: landing-agent-*
           path: dist/releases
@@ -147,7 +146,7 @@ jobs:
           fi
 
       - if: steps.crate-status.outputs.already_published != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - if: steps.crate-status.outputs.already_published != 'true'
         uses: dtolnay/rust-toolchain@stable

@@ -1,0 +1,22 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "apps/web/**/*.{ts,tsx}"
+      run: ./node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    rustfmt:
+      glob: "apps/agent/**/*.rs"
+      run: rustfmt --edition 2024 {staged_files}
+      stage_fixed: true
+    shell:
+      glob: "scripts/*.sh"
+      run: bash -n {staged_files}
+
+pre-push:
+  parallel: true
+  commands:
+    web-check:
+      run: bun run typecheck && bun run knip
+    agent-check:
+      run: bun run agent:fmt && bun run agent:clippy && bun run agent:test
