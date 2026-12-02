@@ -125,6 +125,18 @@ const NotificationChannelOptionsSchema = z
       .object({
         group: z.string().trim().max(64).optional(),
         sound: z.string().trim().max(64).optional(),
+        icon: z
+          .string()
+          .trim()
+          .max(512)
+          .refine((v) => v === "" || isSafeHttpUrl(v), "Icon must be a valid public HTTP(S) URL")
+          .optional(),
+        url: z
+          .string()
+          .trim()
+          .max(512)
+          .refine((v) => v === "" || isSafeHttpUrl(v), "URL must be a valid public HTTP(S) URL")
+          .optional(),
       })
       .optional(),
     ntfy: z

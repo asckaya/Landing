@@ -81,7 +81,7 @@ export function TopNav({
               onClick={() => onViewChange("overview")}
               className="inline-flex shrink-0 items-center gap-2 text-[var(--ink-primary)] focus-visible:outline-2 focus-visible:outline-[var(--cobalt)] sm:gap-2.5"
             >
-              <BrandLogo size={28} />
+              <BrandLogo size={24} />
               <span className="text-[15px] font-semibold tracking-[-0.025em] sm:text-[15.5px]">
                 Landing
               </span>

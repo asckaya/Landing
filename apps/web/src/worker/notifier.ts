@@ -18,8 +18,85 @@ const DELIVERY_TIMEOUT_MS = 8_000;
 const VPS_OFFLINE_THRESHOLD_MS = 120_000;
 const BYTES_PER_GB = 1024 ** 3;
 const BYTES_PER_TB = 1024 ** 4;
+const SITE_ORIGIN_META_KEY = "meta:site_origin";
 const VALID_EVENTS = new Set<string>(ALL_NOTIFICATION_EVENTS);
 const VALID_PLATFORMS = new Set<string>(ALL_NOTIFICATION_PLATFORMS);
+
+let cachedSiteOrigin = "";
+
+function extractPublicOrigin(rawUrl?: string): string {
+  if (!rawUrl) return "";
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return "";
+    const host = u.hostname.toLowerCase();
+    if (
+      !host ||
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host.endsWith(".local") ||
+      /^127\./.test(host) ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host)
+    ) {
+      return "";
+    }
+    return u.origin;
+  } catch {
+    return "";
+  }
+}
+
+export async function rememberSiteOrigin(d1: D1Database, rawUrl?: string): Promise<string> {
+  const origin = extractPublicOrigin(rawUrl);
+  if (!origin) return cachedSiteOrigin;
+  if (origin === cachedSiteOrigin) return origin;
+  cachedSiteOrigin = origin;
+  try {
+    const orm = createDb(d1);
+    await orm
+      .insert(alertStates)
+      .values({
+        key: SITE_ORIGIN_META_KEY,
+        active: 0,
+        lastNotifiedAt: Date.now(),
+        lastLevel: "ok",
+        cycleKey: origin,
+      })
+      .onConflictDoUpdate({
+        target: alertStates.key,
+        set: {
+          cycleKey: origin,
+          lastNotifiedAt: Date.now(),
+        },
+      });
+  } catch {
+    // non-fatal metadata write
+  }
+  return origin;
+}
+
+async function resolveSiteOrigin(d1: D1Database, explicitUrl?: string): Promise<string> {
+  const fromExplicit = extractPublicOrigin(explicitUrl);
+  if (fromExplicit) {
+    await rememberSiteOrigin(d1, fromExplicit);
+    return fromExplicit;
+  }
+  if (cachedSiteOrigin) return cachedSiteOrigin;
+  try {
+    const orm = createDb(d1);
+    const rows = await orm
+      .select({ cycleKey: alertStates.cycleKey })
+      .from(alertStates)
+      .where(eq(alertStates.key, SITE_ORIGIN_META_KEY))
+      .limit(1);
+    const stored = extractPublicOrigin(rows[0]?.cycleKey);
+    if (stored) cachedSiteOrigin = stored;
+    return stored;
+  } catch {
+    return "";
+  }
+}
 
 export interface DispatchMessage {
   eventType: NotificationEventType | "test";
@@ -217,6 +294,7 @@ function extractPushooError(result: unknown): string | null {
 async function deliverToChannel(
   channel: StoredChannel,
   msg: DispatchMessage,
+  siteOrigin = "",
 ): Promise<NotificationTestResult> {
   const start = performance.now();
   const appName = msg.serviceName ?? "Landing";
@@ -227,12 +305,17 @@ async function deliverToChannel(
     msg.detail,
     `${appName} · ${formatUtcTime(msg.ts)}`,
   ].join("\n");
+  const defaultIconUrl = siteOrigin ? `${siteOrigin}/icon.png` : "";
 
   const options: NoticeOptions = {};
   if (channel.type === "bark") {
+    const icon = channel.config.options?.bark?.icon?.trim() || defaultIconUrl;
+    const clickUrl = channel.config.options?.bark?.url?.trim() || siteOrigin;
     options.bark = {
       group: channel.config.options?.bark?.group?.trim() || appName,
       level: msg.level === "alert" ? "timeSensitive" : "active",
+      ...(icon ? { icon } : {}),
+      ...(clickUrl ? { url: clickUrl } : {}),
       ...(channel.config.options?.bark?.sound?.trim()
         ? { sound: channel.config.options.bark.sound.trim() }
         : {}),
@@ -240,12 +323,16 @@ async function deliverToChannel(
   } else if (channel.type === "ntfy") {
     options.ntfy = {
       priority: msg.level === "alert" ? "high" : msg.level === "warn" ? "default" : "low",
+      ...(siteOrigin ? { click: siteOrigin } : {}),
       ...(channel.config.options?.ntfy?.accessToken?.trim()
         ? { accessToken: channel.config.options.ntfy.accessToken.trim() }
         : {}),
     };
   } else if (channel.type === "discord") {
-    options.discord = { userName: appName };
+    options.discord = {
+      userName: appName,
+      ...(defaultIconUrl ? { avatarUrl: defaultIconUrl } : {}),
+    };
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -362,6 +449,7 @@ export async function testNotificationChannel(
   d1: D1Database,
   id: string,
   appName = "Landing",
+  requestUrl?: string,
 ): Promise<NotificationTestResult | null> {
   const orm = createDb(d1);
   const rows = await orm
@@ -372,19 +460,24 @@ export async function testNotificationChannel(
   const channel = rows[0] ? toStoredChannel(rows[0]) : null;
   if (!channel) return null;
 
+  const siteOrigin = await resolveSiteOrigin(d1, requestUrl);
   const now = Date.now();
-  const result = await deliverToChannel(channel, {
-    eventType: "test",
-    eventName: "test",
-    level: "ok",
-    title: `${appName} Test Notification`,
-    detail: `Channel "${channel.name}" is connected and ready to deliver telemetry alerts.`,
-    targetType: "system",
-    targetId: channel.id,
-    targetLabel: channel.name,
-    ts: now,
-    serviceName: appName,
-  });
+  const result = await deliverToChannel(
+    channel,
+    {
+      eventType: "test",
+      eventName: "test",
+      level: "ok",
+      title: `${appName} Test Notification`,
+      detail: `Channel "${channel.name}" is connected and ready to deliver telemetry alerts.`,
+      targetType: "system",
+      targetId: channel.id,
+      targetLabel: channel.name,
+      ts: now,
+      serviceName: appName,
+    },
+    siteOrigin,
+  );
 
   await orm
     .update(notificationChannels)
@@ -410,10 +503,10 @@ export async function testNotificationChannel(
 async function dispatchNotifications(d1: D1Database, messages: DispatchMessage[]): Promise<number> {
   if (messages.length === 0) return 0;
   const orm = createDb(d1);
-  const rows = await orm
-    .select()
-    .from(notificationChannels)
-    .where(eq(notificationChannels.enabled, 1));
+  const [rows, siteOrigin] = await Promise.all([
+    orm.select().from(notificationChannels).where(eq(notificationChannels.enabled, 1)),
+    resolveSiteOrigin(d1),
+  ]);
   const channels = rows.map(toStoredChannel).filter((ch): ch is StoredChannel => ch !== null);
   if (channels.length === 0) return 0;
 
@@ -425,7 +518,7 @@ async function dispatchNotifications(d1: D1Database, messages: DispatchMessage[]
       channels
         .filter((ch) => msg.eventType === "test" || ch.events.includes(msg.eventType))
         .map(async (ch) => {
-          const result = await deliverToChannel(ch, msg);
+          const result = await deliverToChannel(ch, msg, siteOrigin);
           if (result.ok) delivered++;
           statusUpdates.set(ch.id, {
             lastSentAt: msg.ts,

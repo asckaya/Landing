@@ -27,6 +27,7 @@ import {
   deleteNotificationChannel,
   evaluateNodeIngestAlerts,
   listNotificationChannels,
+  rememberSiteOrigin,
   testNotificationChannel,
   updateNotificationChannel,
 } from "./notifier";
@@ -88,19 +89,17 @@ app.post(
     const payload = c.req.valid("json");
     await ensureSchema(c.env.DB);
     const result = await ingestAgentPayload(c.env.DB, payload);
-    const alertTask = evaluateNodeIngestAlerts(
-      c.env.DB,
-      result.nodeId,
-      c.env.APP_NAME ?? "Landing",
-    ).catch((err) => {
-      console.error(
-        JSON.stringify({
-          message: "node ingest alert evaluation failed",
-          nodeId: result.nodeId,
-          error: err instanceof Error ? err.message : String(err),
-        }),
-      );
-    });
+    const alertTask = rememberSiteOrigin(c.env.DB, c.req.url)
+      .then(() => evaluateNodeIngestAlerts(c.env.DB, result.nodeId, c.env.APP_NAME ?? "Landing"))
+      .catch((err) => {
+        console.error(
+          JSON.stringify({
+            message: "node ingest alert evaluation failed",
+            nodeId: result.nodeId,
+            error: err instanceof Error ? err.message : String(err),
+          }),
+        );
+      });
     try {
       c.executionCtx.waitUntil(alertTask);
     } catch {
@@ -169,6 +168,7 @@ app.delete("/api/services/:id", requireSecret("ADMIN_TOKEN"), async (c) => {
 
 app.post("/api/services/probe", requireSecret("ADMIN_TOKEN"), async (c) => {
   await ensureSchema(c.env.DB);
+  await rememberSiteOrigin(c.env.DB, c.req.url);
   const outcomes = await runEdgeProbes(c.env.DB, c.env.APP_NAME ?? "Landing");
   return c.json({ ok: true, probed: outcomes.length, outcomes });
 });
@@ -181,6 +181,7 @@ app.delete("/api/signals", requireSecret("ADMIN_TOKEN"), async (c) => {
 
 app.get("/api/notifications", requireSecret("ADMIN_TOKEN"), async (c) => {
   await ensureSchema(c.env.DB);
+  await rememberSiteOrigin(c.env.DB, c.req.url);
   const channels = await listNotificationChannels(c.env.DB);
   return c.json({ channels }, 200, { "Cache-Control": "no-store" });
 });
@@ -192,6 +193,7 @@ app.post(
   async (c) => {
     const body = c.req.valid("json");
     await ensureSchema(c.env.DB);
+    await rememberSiteOrigin(c.env.DB, c.req.url);
     const channel = await createNotificationChannel(c.env.DB, body);
     return c.json({ ok: true, channel }, 201);
   },
@@ -220,7 +222,12 @@ app.delete("/api/notifications/:id", requireSecret("ADMIN_TOKEN"), async (c) => 
 app.post("/api/notifications/:id/test", requireSecret("ADMIN_TOKEN"), async (c) => {
   await ensureSchema(c.env.DB);
   const id = c.req.param("id");
-  const result = await testNotificationChannel(c.env.DB, id, c.env.APP_NAME ?? "Landing");
+  const result = await testNotificationChannel(
+    c.env.DB,
+    id,
+    c.env.APP_NAME ?? "Landing",
+    c.req.url,
+  );
   if (!result) {
     return c.json({ error: "Notification channel not found" }, 404);
   }

@@ -139,6 +139,11 @@ export function NotificationDrawer({
   const [tgChatId, setTgChatId] = useState("");
   const [barkGroup, setBarkGroup] = useState("Landing");
   const [barkSound, setBarkSound] = useState("");
+  const [barkIcon, setBarkIcon] = useState(() =>
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? `${window.location.origin}/icon.png`
+      : "",
+  );
   const [ntfyAccessToken, setNtfyAccessToken] = useState("");
   const [showSecret, setShowSecret] = useState(false);
   const [events, setEvents] = useState<NotificationEventType[]>([...ALL_NOTIFICATION_EVENTS]);
@@ -181,6 +186,11 @@ export function NotificationDrawer({
     setTgChatId("");
     setBarkGroup("Landing");
     setBarkSound("");
+    setBarkIcon(
+      typeof window !== "undefined" && window.location.protocol === "https:"
+        ? `${window.location.origin}/icon.png`
+        : "",
+    );
     setNtfyAccessToken("");
     setShowSecret(false);
     setEvents([...ALL_NOTIFICATION_EVENTS]);
@@ -204,6 +214,7 @@ export function NotificationDrawer({
       const barkOpts = {
         ...(barkGroup.trim() ? { group: barkGroup.trim() } : {}),
         ...(barkSound.trim() ? { sound: barkSound.trim() } : {}),
+        ...(barkIcon.trim() ? { icon: barkIcon.trim() } : {}),
       };
       if (Object.keys(barkOpts).length > 0) options = { bark: barkOpts };
     } else if (channelType === "ntfy" && ntfyAccessToken.trim()) {
@@ -437,28 +448,47 @@ export function NotificationDrawer({
                   )}
 
                   {channelType === "bark" && (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                          <span>{t("notifications.fieldBarkGroup")}</span>
+                          <input
+                            type="text"
+                            value={barkGroup}
+                            onChange={(e) => setBarkGroup(e.target.value)}
+                            placeholder="Landing"
+                            className="h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
+                          <span>{t("notifications.fieldBarkSound")}</span>
+                          <input
+                            type="text"
+                            value={barkSound}
+                            onChange={(e) => setBarkSound(e.target.value)}
+                            placeholder="minuet"
+                            className="font-mono-num h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                          />
+                        </label>
+                      </div>
                       <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-                        <span>{t("notifications.fieldBarkGroup")}</span>
-                        <input
-                          type="text"
-                          value={barkGroup}
-                          onChange={(e) => setBarkGroup(e.target.value)}
-                          placeholder="Landing"
-                          className="h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
-                        />
+                        <span>{t("notifications.fieldBarkIcon")}</span>
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={barkIcon.trim() || "/icon.png"}
+                            alt="Bark icon"
+                            className="h-9 w-9 shrink-0 rounded-[10px] border border-[var(--border-hairline)] object-cover"
+                          />
+                          <input
+                            type="url"
+                            value={barkIcon}
+                            onChange={(e) => setBarkIcon(e.target.value)}
+                            placeholder={t("notifications.fieldBarkIconPlaceholder")}
+                            className="font-mono-num h-9 min-w-0 flex-1 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+                          />
+                        </div>
                       </label>
-                      <label className="flex flex-col gap-1 text-[11.5px] text-[var(--ink-muted)]">
-                        <span>{t("notifications.fieldBarkSound")}</span>
-                        <input
-                          type="text"
-                          value={barkSound}
-                          onChange={(e) => setBarkSound(e.target.value)}
-                          placeholder="minuet"
-                          className="font-mono-num h-9 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
-                        />
-                      </label>
-                    </div>
+                    </>
                   )}
 
                   {channelType === "ntfy" && (
