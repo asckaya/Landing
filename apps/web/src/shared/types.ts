@@ -2,16 +2,26 @@ import type {
   AgentIngestPayload,
   BillingMode,
   ContainerStatus,
+  CreateNotificationChannelRequest,
   CreateServiceRequest,
+  NotificationChannelOptions,
+  NotificationChannelType,
+  NotificationEventType,
   QuotaUpdateRequest,
+  UpdateNotificationChannelRequest,
 } from "./schemas";
 
 export type {
   AgentIngestPayload,
   BillingMode,
   ContainerStatus,
+  CreateNotificationChannelRequest,
   CreateServiceRequest,
+  NotificationChannelOptions,
+  NotificationChannelType,
+  NotificationEventType,
   QuotaUpdateRequest,
+  UpdateNotificationChannelRequest,
 };
 
 export type TimeRange = "1H" | "24H" | "7D" | "30D";
@@ -119,4 +129,42 @@ export interface TelemetrySnapshot {
   nodes: VpsNode[];
   services: WebService[];
   signals: SignalEvent[];
+}
+
+export const ALL_NOTIFICATION_PLATFORMS = [
+  "bark",
+  "telegram",
+  "discord",
+  "feishu",
+  "dingtalk",
+  "wecombot",
+  "serverchan",
+  "pushplus",
+  "ntfy",
+] as const;
+
+export const ALL_NOTIFICATION_EVENTS = [
+  "web_down",
+  "web_slow",
+  "vps_offline",
+  "vps_quota",
+] as const;
+
+export interface NotificationChannelView {
+  id: string;
+  name: string;
+  type: NotificationChannelType;
+  enabled: boolean;
+  targetPreview: string;
+  events: NotificationEventType[];
+  cooldownMin: number;
+  lastSentAt: number;
+  lastError: string;
+  createdAt: number;
+}
+
+export interface NotificationTestResult {
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
 }

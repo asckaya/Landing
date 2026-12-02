@@ -1,5 +1,5 @@
 import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import type { BillingMode } from "../shared/types";
+import type { BillingMode, NotificationChannelType } from "../shared/types";
 
 export const nodes = sqliteTable("nodes", {
   id: text("id").primaryKey(),
@@ -63,3 +63,24 @@ export const signals = sqliteTable(
   },
   (t) => [index("idx_signals_ts").on(t.ts)],
 );
+
+export const notificationChannels = sqliteTable("notification_channels", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").$type<NotificationChannelType>().notNull(),
+  enabled: integer("enabled").notNull().default(1),
+  configJson: text("config_json").notNull().default("{}"),
+  eventsJson: text("events_json").notNull().default("[]"),
+  cooldownMin: integer("cooldown_min").notNull().default(30),
+  lastSentAt: integer("last_sent_at").notNull().default(0),
+  lastError: text("last_error").notNull().default(""),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const alertStates = sqliteTable("alert_states", {
+  key: text("key").primaryKey(),
+  active: integer("active").notNull().default(0),
+  lastNotifiedAt: integer("last_notified_at").notNull().default(0),
+  lastLevel: text("last_level").$type<"ok" | "warn" | "alert">().notNull().default("ok"),
+  cycleKey: text("cycle_key").notNull().default(""),
+});

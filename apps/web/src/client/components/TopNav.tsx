@@ -1,6 +1,7 @@
 import { LiquidGlass } from "@sohumsuthar/liquid-glass";
 import {
   Activity,
+  Bell,
   Gauge,
   Globe,
   Languages,
@@ -28,7 +29,9 @@ interface TopNavProps {
   onToggleTheme: () => void;
   dataSource: "d1" | "demo";
   isAdmin: boolean;
+  notificationCount: number;
   onOpenAdmin: () => void;
+  onOpenNotifications: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -55,7 +58,9 @@ export function TopNav({
   onToggleTheme,
   dataSource,
   isAdmin,
+  notificationCount,
   onOpenAdmin,
+  onOpenNotifications,
 }: TopNavProps) {
   const { t, i18n } = useTranslation();
   const isZh = (i18n.resolvedLanguage ?? i18n.language).startsWith("zh");
@@ -171,6 +176,23 @@ export function TopNav({
                 );
               })}
             </div>
+
+            {isAdmin && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={onOpenNotifications}
+                aria-label={t("notifications.navBtnAria")}
+                className="relative hidden h-[30px] items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-glass-chip)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-glass-chip-hover)] hover:text-[var(--ink-primary)] sm:inline-flex"
+              >
+                <Bell size={13.5} strokeWidth={1.85} />
+                {notificationCount > 0 && (
+                  <span className="font-mono-num text-[11px] text-[var(--cobalt)]">
+                    {notificationCount}
+                  </span>
+                )}
+              </motion.button>
+            )}
 
             <motion.button
               type="button"

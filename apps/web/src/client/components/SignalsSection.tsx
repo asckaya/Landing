@@ -2,6 +2,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
+  Bell,
   CheckCircle2,
   Clock,
   Globe,
@@ -20,8 +21,10 @@ interface SignalsSectionProps {
   signals: SignalEvent[];
   expanded: boolean;
   isAdmin: boolean;
+  notificationCount: number;
   clearing: boolean;
   onExpandAll: () => void;
+  onOpenNotifications: () => void;
   onClearSignals: () => void;
   onOpenTarget: (type: "vps" | "web", id: string) => void;
 }
@@ -59,8 +62,10 @@ export function SignalsSection({
   signals,
   expanded,
   isAdmin,
+  notificationCount,
   clearing,
   onExpandAll,
+  onOpenNotifications,
   onClearSignals,
   onOpenTarget,
 }: SignalsSectionProps) {
@@ -98,7 +103,22 @@ export function SignalsSection({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--cobalt-border)] bg-[var(--cobalt-soft)] px-3 text-[12px] font-medium text-[var(--cobalt)] transition-opacity hover:opacity-85"
+            >
+              <Bell size={12.5} strokeWidth={2} />
+              <span>{t("signals.notifyBtn")}</span>
+              {notificationCount > 0 && (
+                <span className="font-mono-num rounded-full bg-[var(--cobalt)] px-1.5 text-[10px] text-white">
+                  {notificationCount}
+                </span>
+              )}
+            </button>
+          )}
           {isAdmin && signals.length > 0 && (
             <button
               type="button"

@@ -10,7 +10,7 @@ import type {
   VpsNode,
   WebService,
 } from "../shared/types";
-import { nodes, signals, webServices } from "./schema";
+import { alertStates, nodes, signals, webServices } from "./schema";
 import { buildDemoSnapshot } from "./seed";
 
 const BYTES_PER_TB = 1024 ** 4;
@@ -99,6 +99,25 @@ const SCHEMA_DDL = [
     target_label TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_signals_ts ON signals (ts DESC)`,
+  `CREATE TABLE IF NOT EXISTS notification_channels (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    config_json TEXT NOT NULL DEFAULT '{}',
+    events_json TEXT NOT NULL DEFAULT '[]',
+    cooldown_min INTEGER NOT NULL DEFAULT 30,
+    last_sent_at INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS alert_states (
+    key TEXT PRIMARY KEY,
+    active INTEGER NOT NULL DEFAULT 0,
+    last_notified_at INTEGER NOT NULL DEFAULT 0,
+    last_level TEXT NOT NULL DEFAULT 'ok' CHECK (last_level IN ('ok', 'warn', 'alert')),
+    cycle_key TEXT NOT NULL DEFAULT ''
+  )`,
 ];
 
 let schemaReadyInIsolate = false;
@@ -225,6 +244,9 @@ export async function deleteWebService(d1: D1Database, serviceId: string): Promi
   const [res] = await Promise.all([
     orm.delete(webServices).where(eq(webServices.id, serviceId)),
     orm.delete(signals).where(and(eq(signals.targetType, "web"), eq(signals.targetId, serviceId))),
+    orm
+      .delete(alertStates)
+      .where(inArray(alertStates.key, [`web_down:${serviceId}`, `web_slow:${serviceId}`])),
   ]);
   return (res.meta.changes ?? 0) > 0;
 }
@@ -234,6 +256,9 @@ export async function deleteVpsNode(d1: D1Database, nodeId: string): Promise<boo
   const [res] = await Promise.all([
     orm.delete(nodes).where(eq(nodes.id, nodeId)),
     orm.delete(signals).where(and(eq(signals.targetType, "vps"), eq(signals.targetId, nodeId))),
+    orm
+      .delete(alertStates)
+      .where(inArray(alertStates.key, [`vps_offline:${nodeId}`, `vps_quota:${nodeId}`])),
   ]);
   return (res.meta.changes ?? 0) > 0;
 }

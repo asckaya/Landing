@@ -8,24 +8,32 @@ import { useTranslation } from "react-i18next";
 import { Toaster, toast } from "sonner";
 import type {
   BillingMode,
+  CreateNotificationChannelRequest,
   CreateServiceRequest,
   NavView,
   TelemetrySnapshot,
   TimeRange,
+  UpdateNotificationChannelRequest,
 } from "../shared/types";
 import {
   clearSignals,
+  createNotificationChannel,
   createWebService,
+  deleteNotificationChannel,
   deleteVpsNode,
   deleteWebService,
+  fetchNotificationChannels,
   fetchTelemetry,
   patchNodeQuota,
+  testNotificationChannel,
   triggerEdgeProbes,
+  updateNotificationChannel,
 } from "./api";
 import { AdminModal } from "./components/AdminModal";
 import { HeroHorizon } from "./components/HeroHorizon";
 import { InspectorDrawer } from "./components/InspectorDrawer";
 import { RegionBadge } from "./components/NodeEmblems";
+import { NotificationDrawer } from "./components/NotificationDrawer";
 import { QuotaSection } from "./components/QuotaSection";
 import { SignalsSection } from "./components/SignalsSection";
 import { TopNav } from "./components/TopNav";
@@ -34,6 +42,7 @@ import { WebSection } from "./components/WebSection";
 import { localizeDemoSnapshot } from "./i18n";
 
 const TELEMETRY_QUERY_KEY = ["telemetry"] as const;
+const NOTIFICATIONS_QUERY_KEY = ["notifications"] as const;
 const ADMIN_TOKEN_KEY = "landing-admin-token";
 
 function formatClock(date: Date): string {
@@ -112,6 +121,8 @@ export function App() {
     typeof window !== "undefined" ? Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)) : false,
   );
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [notifyDrawerOpen, setNotifyDrawerOpen] = useState(false);
+  const [testingChannelId, setTestingChannelId] = useState<string | null>(null);
   const [view, setView] = useState<NavView>("overview");
   const [range, setRange] = useState<TimeRange>("1H");
   const [live, setLive] = useState(true);
@@ -147,6 +158,13 @@ export function App() {
       if (!live) return false;
       return query.state.data?.source === "d1" ? 10_000 : false;
     },
+  });
+
+  const { data: notificationChannels = [], isLoading: notificationsLoading } = useQuery({
+    queryKey: [...NOTIFICATIONS_QUERY_KEY, adminToken],
+    queryFn: () => fetchNotificationChannels(adminToken),
+    enabled: adminUnlocked,
+    retry: false,
   });
 
   const snapshot = useMemo(
@@ -289,6 +307,63 @@ export function App() {
     onError: () => showToast(t("toast.clearFailed"), "error"),
   });
 
+  const createNotificationMutation = useMutation({
+    mutationFn: async (body: CreateNotificationChannelRequest) => {
+      const created = await createNotificationChannel(body, adminToken);
+      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+      return created.name;
+    },
+    onSuccess: (channelName) => showToast(t("toast.notifyAdded", { name: channelName }), "success"),
+    onError: () => showToast(t("toast.notifyAddFailed"), "error"),
+  });
+
+  const updateNotificationMutation = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: UpdateNotificationChannelRequest }) => {
+      await updateNotificationChannel(id, patch, adminToken);
+      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+    },
+    onSuccess: () => showToast(t("toast.notifyUpdated"), "success"),
+    onError: () => showToast(t("toast.notifyUpdateFailed"), "error"),
+  });
+
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) => {
+      await deleteNotificationChannel(id, adminToken);
+      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+      return name;
+    },
+    onSuccess: (channelName) =>
+      showToast(t("toast.notifyDeleted", { name: channelName }), "success"),
+    onError: () => showToast(t("toast.deleteFailed"), "error"),
+  });
+
+  const testNotificationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      setTestingChannelId(id);
+      try {
+        const res = await testNotificationChannel(id, adminToken);
+        await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+        return res;
+      } finally {
+        setTestingChannelId(null);
+      }
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        showToast(t("toast.notifyTestOk", { ms: res.latencyMs }), "success");
+      } else {
+        showToast(t("toast.notifyTestFailed", { reason: res.error || "Delivery failed" }), "error");
+      }
+    },
+    onError: (err) =>
+      showToast(
+        t("toast.notifyTestFailed", {
+          reason: err instanceof Error ? err.message : "Network error",
+        }),
+        "error",
+      ),
+  });
+
   const handleCopy = useCallback(
     (text: string, label: string) => {
       navigator.clipboard?.writeText(text).catch(() => {});
@@ -333,7 +408,9 @@ export function App() {
         onToggleTheme={() => setTheme((cur) => (cur === "light" ? "dark" : "light"))}
         dataSource={snapshot?.source ?? "demo"}
         isAdmin={adminUnlocked}
+        notificationCount={notificationChannels.filter((c) => c.enabled).length}
         onOpenAdmin={() => setAdminModalOpen(true)}
+        onOpenNotifications={() => setNotifyDrawerOpen(true)}
       />
 
       <main className="mx-auto flex max-w-[1240px] flex-col gap-7 px-3 pt-5 pb-24 sm:gap-9 sm:px-5 sm:pt-7 md:pb-16 lg:px-6">
@@ -401,8 +478,10 @@ export function App() {
                   signals={snapshot.signals}
                   expanded={view === "signals"}
                   isAdmin={adminUnlocked}
+                  notificationCount={notificationChannels.filter((c) => c.enabled).length}
                   clearing={clearSignalsMutation.isPending}
                   onExpandAll={() => handleViewChange("signals")}
+                  onOpenNotifications={() => setNotifyDrawerOpen(true)}
                   onClearSignals={() => clearSignalsMutation.mutate()}
                   onOpenTarget={(type, id) => setDrawer({ type, id })}
                 />
@@ -442,6 +521,22 @@ export function App() {
         onDeleteService={(id, name) => deleteServiceMutation.mutate({ id, name })}
       />
 
+      <NotificationDrawer
+        open={notifyDrawerOpen && adminUnlocked}
+        theme={theme}
+        channels={notificationChannels}
+        loading={notificationsLoading}
+        creating={createNotificationMutation.isPending}
+        testingId={testingChannelId}
+        onClose={() => setNotifyDrawerOpen(false)}
+        onCreate={async (body) => {
+          await createNotificationMutation.mutateAsync(body);
+        }}
+        onUpdate={(id, patch) => updateNotificationMutation.mutate({ id, patch })}
+        onDelete={(id, name) => deleteNotificationMutation.mutate({ id, name })}
+        onTest={(id) => testNotificationMutation.mutate(id)}
+      />
+
       <AdminModal
         open={adminModalOpen}
         isAdmin={adminUnlocked}
@@ -456,6 +551,7 @@ export function App() {
         onLock={() => {
           setAdminToken("");
           setAdminUnlocked(false);
+          setNotifyDrawerOpen(false);
           localStorage.removeItem(ADMIN_TOKEN_KEY);
           showToast(t("toast.adminLocked"));
         }}

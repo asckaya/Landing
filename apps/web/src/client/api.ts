@@ -1,4 +1,12 @@
-import type { CreateServiceRequest, QuotaUpdateRequest, TelemetrySnapshot } from "../shared/types";
+import type {
+  CreateNotificationChannelRequest,
+  CreateServiceRequest,
+  NotificationChannelView,
+  NotificationTestResult,
+  QuotaUpdateRequest,
+  TelemetrySnapshot,
+  UpdateNotificationChannelRequest,
+} from "../shared/types";
 
 function authHeaders(token?: string, json = false): Record<string, string> {
   const headers: Record<string, string> = {};
@@ -94,4 +102,73 @@ export async function clearSignals(token?: string): Promise<{ cleared: number }>
     throw new Error(`Clear signals failed (${res.status})`);
   }
   return (await res.json()) as { cleared: number };
+}
+
+export async function fetchNotificationChannels(
+  token?: string,
+): Promise<NotificationChannelView[]> {
+  const res = await fetch("/api/notifications", {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    throw new Error(`Notification channels request failed (${res.status})`);
+  }
+  const data = (await res.json()) as { channels: NotificationChannelView[] };
+  return data.channels;
+}
+
+export async function createNotificationChannel(
+  body: CreateNotificationChannelRequest,
+  token?: string,
+): Promise<NotificationChannelView> {
+  const res = await fetch("/api/notifications", {
+    method: "POST",
+    headers: authHeaders(token, true),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`Create notification channel failed (${res.status})`);
+  }
+  const data = (await res.json()) as { channel: NotificationChannelView };
+  return data.channel;
+}
+
+export async function updateNotificationChannel(
+  id: string,
+  patch: UpdateNotificationChannelRequest,
+  token?: string,
+): Promise<void> {
+  const res = await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: authHeaders(token, true),
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) {
+    throw new Error(`Update notification channel failed (${res.status})`);
+  }
+}
+
+export async function deleteNotificationChannel(id: string, token?: string): Promise<void> {
+  const res = await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+  if (!res.ok) {
+    throw new Error(`Delete notification channel failed (${res.status})`);
+  }
+}
+
+export async function testNotificationChannel(
+  id: string,
+  token?: string,
+): Promise<NotificationTestResult> {
+  const res = await fetch(`/api/notifications/${encodeURIComponent(id)}/test`, {
+    method: "POST",
+    headers: authHeaders(token),
+  });
+  const data = (await res.json().catch(() => null)) as NotificationTestResult | null;
+  if (data && typeof data.ok === "boolean") {
+    return data;
+  }
+  throw new Error(`Test notification failed (${res.status})`);
 }

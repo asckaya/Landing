@@ -3,9 +3,11 @@ import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import {
   AgentIngestSchema,
+  CreateNotificationChannelSchema,
   CreateServiceSchema,
   inferServiceProto,
   QuotaUpdateSchema,
+  UpdateNotificationChannelSchema,
 } from "../shared/schemas";
 import { extractBearerToken, verifySecretToken } from "./auth";
 import {
@@ -19,6 +21,15 @@ import {
   upsertWebService,
 } from "./db";
 import type { WorkerEnv } from "./env";
+import {
+  checkStaleNodesAndNotify,
+  createNotificationChannel,
+  deleteNotificationChannel,
+  evaluateNodeIngestAlerts,
+  listNotificationChannels,
+  testNotificationChannel,
+  updateNotificationChannel,
+} from "./notifier";
 import { runEdgeProbes } from "./prober";
 
 type AppEnv = { Bindings: WorkerEnv };
@@ -77,6 +88,24 @@ app.post(
     const payload = c.req.valid("json");
     await ensureSchema(c.env.DB);
     const result = await ingestAgentPayload(c.env.DB, payload);
+    const alertTask = evaluateNodeIngestAlerts(
+      c.env.DB,
+      result.nodeId,
+      c.env.APP_NAME ?? "Landing",
+    ).catch((err) => {
+      console.error(
+        JSON.stringify({
+          message: "node ingest alert evaluation failed",
+          nodeId: result.nodeId,
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    });
+    try {
+      c.executionCtx.waitUntil(alertTask);
+    } catch {
+      await alertTask;
+    }
     console.log(
       JSON.stringify({
         message: "agent telemetry ingested",
@@ -126,7 +155,7 @@ app.post(
       category: body.category,
       expectedStatus: body.expectedStatus,
     });
-    await runEdgeProbes(c.env.DB).catch(() => {});
+    await runEdgeProbes(c.env.DB, c.env.APP_NAME ?? "Landing").catch(() => {});
     return c.json({ ok: true, id }, 201);
   },
 );
@@ -140,7 +169,7 @@ app.delete("/api/services/:id", requireSecret("ADMIN_TOKEN"), async (c) => {
 
 app.post("/api/services/probe", requireSecret("ADMIN_TOKEN"), async (c) => {
   await ensureSchema(c.env.DB);
-  const outcomes = await runEdgeProbes(c.env.DB);
+  const outcomes = await runEdgeProbes(c.env.DB, c.env.APP_NAME ?? "Landing");
   return c.json({ ok: true, probed: outcomes.length, outcomes });
 });
 
@@ -150,20 +179,73 @@ app.delete("/api/signals", requireSecret("ADMIN_TOKEN"), async (c) => {
   return c.json({ ok: true, cleared });
 });
 
+app.get("/api/notifications", requireSecret("ADMIN_TOKEN"), async (c) => {
+  await ensureSchema(c.env.DB);
+  const channels = await listNotificationChannels(c.env.DB);
+  return c.json({ channels }, 200, { "Cache-Control": "no-store" });
+});
+
+app.post(
+  "/api/notifications",
+  requireSecret("ADMIN_TOKEN"),
+  zValidator("json", CreateNotificationChannelSchema),
+  async (c) => {
+    const body = c.req.valid("json");
+    await ensureSchema(c.env.DB);
+    const channel = await createNotificationChannel(c.env.DB, body);
+    return c.json({ ok: true, channel }, 201);
+  },
+);
+
+app.patch(
+  "/api/notifications/:id",
+  requireSecret("ADMIN_TOKEN"),
+  zValidator("json", UpdateNotificationChannelSchema),
+  async (c) => {
+    const patch = c.req.valid("json");
+    await ensureSchema(c.env.DB);
+    const id = c.req.param("id");
+    const updated = await updateNotificationChannel(c.env.DB, id, patch);
+    return c.json({ ok: true, updated, id });
+  },
+);
+
+app.delete("/api/notifications/:id", requireSecret("ADMIN_TOKEN"), async (c) => {
+  await ensureSchema(c.env.DB);
+  const id = c.req.param("id");
+  const deleted = await deleteNotificationChannel(c.env.DB, id);
+  return c.json({ ok: true, deleted, id });
+});
+
+app.post("/api/notifications/:id/test", requireSecret("ADMIN_TOKEN"), async (c) => {
+  await ensureSchema(c.env.DB);
+  const id = c.req.param("id");
+  const result = await testNotificationChannel(c.env.DB, id, c.env.APP_NAME ?? "Landing");
+  if (!result) {
+    return c.json({ error: "Notification channel not found" }, 404);
+  }
+  return c.json(result, result.ok ? 200 : 502);
+});
+
 export default {
   fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Response | Promise<Response> {
     return app.fetch(request, env, ctx);
   },
 
   scheduled(_controller: ScheduledController, env: WorkerEnv, ctx: ExecutionContext): void {
+    const appName = env.APP_NAME ?? "Landing";
     ctx.waitUntil(
       ensureSchema(env.DB)
-        .then(() => runEdgeProbes(env.DB))
-        .then((outcomes) => {
+        .then(async () => {
+          const [outcomes, staleAlerts] = await Promise.all([
+            runEdgeProbes(env.DB, appName),
+            checkStaleNodesAndNotify(env.DB, appName),
+          ]);
           console.log(
             JSON.stringify({
               message: "scheduled edge probe cycle complete",
               probed: outcomes.length,
+              staleAlerts,
             }),
           );
         })
