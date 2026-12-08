@@ -30,6 +30,6 @@
     "agent:release": "bash scripts/build-agent-release.sh"
   },
   "devDependencies": {
-    "lefthook": "^2.2.4"
+    "lefthook": "^2.3.1"
   }
 }
